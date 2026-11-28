@@ -1,0 +1,125 @@
+{
+  "kind": "ODEResult",
+  "schema_version": "0.3.0",
+  "fir_digest": "eb856e7b533c03b28fe422c3929a9c3ba5c67a6ed7b12472bad0b41fc4a3981e",
+  "time_unit": "s",
+  "times": [
+    5.0,
+    10.0,
+    40000.0,
+    80000.0
+  ],
+  "state_ids": [
+    "m1",
+    "m2",
+    "m3",
+    "p1",
+    "p2",
+    "p3"
+  ],
+  "state_units": [
+    "molecule",
+    "molecule",
+    "molecule",
+    "molecule",
+    "molecule",
+    "molecule"
+  ],
+  "state_owners": [
+    "cell",
+    "cell",
+    "cell",
+    "cell",
+    "cell",
+    "cell"
+  ],
+  "state_scopes": [
+    "representative_cell",
+    "representative_cell",
+    "representative_cell",
+    "representative_cell",
+    "representative_cell",
+    "representative_cell"
+  ],
+  "state_values": [
+    [
+      527.1755902605377,
+      498.2462639170562,
+      582.4144041988031,
+      162.1900411834256,
+      142.2976198722866,
+      160.77894619377577
+    ],
+    [
+      690.9775393798142,
+      671.5117766180635,
+      787.6122645632202,
+      265.20349845283823,
+      244.11667820420615,
+      281.5450724320806
+    ],
+    [
+      331.1391084344924,
+      7651.9673096426595,
+      379.69133557997657,
+      247.11696014856076,
+      8264.535977928153,
+      473.6092876712559
+    ],
+    [
+      962.587862852953,
+      4806.10773532629,
+      213.4500964297253,
+      706.810218545238,
+      5733.392169157251,
+      265.2833219145835
+    ]
+  ],
+  "observable_ids": [
+    "observe_p1",
+    "observe_p2",
+    "observe_p3"
+  ],
+  "observable_state_ids": [
+    "p1",
+    "p2",
+    "p3"
+  ],
+  "observable_units": [
+    "molecule",
+    "molecule",
+    "molecule"
+  ],
+  "observable_owners": [
+    "cell",
+    "cell",
+    "cell"
+  ],
+  "observable_scopes": [
+    "representative_cell",
+    "representative_cell",
+    "representative_cell"
+  ],
+  "observable_values": [
+    [
+      162.1900411834256,
+      142.2976198722866,
+      160.77894619377577
+    ],
+    [
+      265.20349845283823,
+      244.11667820420615,
+      281.5450724320806
+    ],
+    [
+      247.11696014856076,
+      8264.535977928153,
+      473.6092876712559
+    ],
+    [
+      706.810218545238,
+      5733.392169157251,
+      265.2833219145835
+    ]
+  ]
+}

@@ -69,7 +69,7 @@ the P10 structural readers with legacy records and individual version defects.
 
 The CI context `Candidate P10 wire structure (not native conformance)` runs
 reproduction, structural/binding controls and the audit. Its receipt fingerprints
-all four schemas, twelve literal artifacts and review scripts. Node.js 24 is
+all four schemas, the literal wire and reference artifacts, and review scripts. Node.js 24 is
 available to the wire tests in CI for the ECMAScript cross-check. Existing package,
 mathematical, reference, installation and numerical jobs remain enabled.
 
@@ -77,6 +77,28 @@ The separate [proposed independent equation audit](../equation-audit.md) evaluat
 the literal ASTs against the pinned P09 laws, without importing the builders or
 schemas. Its mathematical evidence and exact weighted-transport checks are
 distinct from structural/reproduction checks and retain human review gates.
+
+## Illustrative positive-time reference results
+
+The [reference catalog](positive-time/catalog.json) identifies the accepted P09
+density-RK4 artifact, expected trace fingerprints, and explicit mapping from
+each canonical FIR state ID to its reference column. The
+[single-cell](positive-time/single-cell.result.json) and
+[three-strain](positive-time/three-strain.result.json) examples select 5, 10,
+40,000 and 80,000 seconds from the finest published traces. Both backend
+profiles use these illustrative reference values in future comparisons.
+Positive-time capture manifests and observed backend counters depend on the
+numerical feasibility and native execution work.
+
+After extracting the [published P09 study artifact](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979),
+verify the projection from the repository root:
+
+```sh
+uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --trace-directory /path/to/independent-rk4
+```
+
+With the option omitted, the checker verifies the literal result schema, FIR
+and state metadata, time grid, profiles, mapping coverage and observable copies.
 
 ## Evidence boundaries and remaining gates
 
@@ -95,8 +117,8 @@ not a general raw parser or portable RunRecord loader.
 Still required before native implementation: complete literal raw/binding/
 identity/rejection catalogs with expected categories/paths; expanded independent
 canonical byte/vector checks for the full catalog; acceptance and further
-coverage of the independent equation/reference mapping audit; positive-time numerical
-result examples; agreed native accuracy/oscillation/balance criteria; and human
+coverage of the independent equation/reference mapping audit; positive-time backend capture manifests and verification;
+agreed native accuracy/oscillation/balance criteria; and human
 PI ratification/fixture acceptance at exact reviewed revisions. Native oscillator
 execution remains **NOT RUN — unsupported profile**. No release or issue closure
 follows from passing this candidate audit.
