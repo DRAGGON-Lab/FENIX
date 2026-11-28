@@ -49,7 +49,7 @@
     "schema_version": "0.3.0",
     "media_type": "application/json",
     "encoding": "utf-8",
-    "sha256": "e263708b69831916aa922125c07893422db4f909f45c035813834fe6793b32da"
+    "sha256": "4f0fff5d93612a1f52ee0c9d76ce2cb5f52015075f61832f94097959e5253bac"
   },
   "producer": {
     "name": "P10-illustrative-not-executed",

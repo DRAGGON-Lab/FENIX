@@ -90,15 +90,27 @@ profiles use these illustrative reference values in future comparisons.
 Positive-time capture manifests and observed backend counters depend on the
 numerical feasibility and native execution work.
 
-After extracting the [published P09 study artifact](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979),
-verify the projection from the repository root:
+Offline CI verifies every projected state against the original CSV header and
+four unmodified rows retained for each trace. The catalog pins the SHA-256 of
+the archive, compressed traces and retained samples. Result and manifest grids
+and direct observable copies compare as binary64, including signed zero.
+Zero-time count-to-initial-count comparisons are numerical. JCS still
+normalizes signed zero for identity.
+
+To reproduce extraction and compare the retained bytes against the full
+[published P09 study artifact](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979),
+download the original ZIP and run from the repository root:
 
 ```sh
-uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --trace-directory /path/to/independent-rk4
+uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /path/to/p09-study.zip
 ```
 
-With the option omitted, the checker verifies the literal result schema, FIR
-and state metadata, time grid, profiles, mapping coverage and observable copies.
+The checker verifies the ZIP and both gzip members before reselecting the four
+time rows without reformatting their fields or line endings. Without the
+archive argument it still requires the pinned retained samples and compares
+all projected states. A test changes a state and all its observable copies,
+recomputes the result-byte checksums and verifies that the internally
+consistent record fails the independent sample comparison.
 
 ## Evidence boundaries and remaining gates
 

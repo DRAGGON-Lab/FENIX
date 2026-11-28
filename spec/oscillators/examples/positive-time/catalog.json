@@ -19,7 +19,9 @@
       "comparison_profiles": [
         "python-scipy-oscillator-ode/0.1.0",
         "julia-sciml-oscillator-ode/0.1.0"
-      ]
+      ],
+      "sample_file": "single-cell.rk4-samples.csv",
+      "sample_sha256": "2331dd40fc0877d9668bfd26749c9f5ca10754f1dfe7f819adbb4fc4db162d15"
     },
     {
       "template": "three-strain",
@@ -48,7 +50,9 @@
       "comparison_profiles": [
         "python-scipy-oscillator-ode/0.1.0",
         "julia-sciml-oscillator-ode/0.1.0"
-      ]
+      ],
+      "sample_file": "three-strain.rk4-samples.csv",
+      "sample_sha256": "1db419210b256716f9cec48fa1ee16197283e10fa447dda62402d03bb577efee"
     }
   ]
 }

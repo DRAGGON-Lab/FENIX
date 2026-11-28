@@ -401,7 +401,7 @@ def examples(case):
         "schema_version": VERSION,
         "fir_digest": fir_digest,
         "time_unit": "s",
-        "times": [0.0],
+        "times": [-0.0],
         "state_ids": list(state_map),
         "state_units": ["molecule"] * len(state_map),
         "state_owners": list(state_map.values()),
