@@ -4,6 +4,14 @@
 
 **Current implementation status:** Both independently installable packages implement the bounded M0 production–degradation path: immutable BioIR documents, native FIR compilation and P03 identity, native ODE execution, and P07 source-linked results/manifests. Python uses SciPy DOP853/Radau; Julia uses SciML Tsit5/Rodas5P. The independent native FIR gate (#28, PR #73) and PI-accepted ODE scientific gate (#29, PR #74) are merged. These gates cover approved references, not exhaustive validation or biological validity. The [bounded M0 repository alpha](docs/verification/m0-alpha/README.md) adds executable examples, installation proofs and benchmark receipts; the PI accepted this bounded repository alpha at revision `566ba94`. P06 version governance, registry publication, stronger provenance (#42) and generated-input investigation (#59) remain separate.
 
+Both packages deliver the fixed-population, two-strain P08 sender–receiver profile.
+The native implementations and independent integration gate merged at
+`d923814`. The PI formally accepted the bounded profile at that revision,
+including strict sensing-stage failure and completion evidence over the
+accepted ten-case matrix. See the [EP-05 acceptance record](docs/verification/ep05-m1-acceptance.md) and
+the runnable [Python](packages/python/README.md#bounded-m1-community-api)
+and [Julia](packages/julia/README.md#bounded-m1-community-api) examples.
+
 ## Concept
 
 - **BioIR Design:** immutable versioned biological constructs and hierarchies.
@@ -16,7 +24,7 @@ Read [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md), [AGENTS.md](A
 
 ## Repository map
 
-`packages/python`: native M0 documents, FIR compiler, ODE execution and source-linked results; `packages/julia`: native M0 BioIR content/documents, FIR compiler and SciML ODE execution; `spec/`: ratified BioIR/FIR subsets and FIR canonicalization contract; `conformance/`: independent scientific fixtures; `examples/`: verified examples; `.github/`: independent package smoke CI.
+`packages/python`: native M0/M1 documents, FIR compilation, ODE execution and source-linked results; `packages/julia`: native M0/M1 BioIR documents, FIR compilation, SciML ODE execution and source-linked results; `spec/`: ratified BioIR/FIR subsets and FIR canonicalization contract; `conformance/`: independent scientific fixtures; `examples/`: verified examples; `.github/`: independent package smoke CI.
 
 ## Development and smoke tests
 
