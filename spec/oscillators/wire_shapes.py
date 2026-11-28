@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import reduce
 
 VERSION = "0.3.0"
-CANON = "0.2.0"
+CANON = "0.3.0"
 SINGLE = "repressilator.single_cell.v1"
 COMMUNITY = "repressilator.three_strain.v1"
 SAFE = 2**53 - 1

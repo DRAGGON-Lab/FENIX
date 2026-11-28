@@ -61,17 +61,62 @@ endpoint and parameter roles, transport directions/signals, geometry/populations
 source-map/value/initial/observable correspondence, normalized example order,
 candidate FIR wrapper hashes, and zero-grid result/manifest consistency. It
 uses the same external Python `rfc8785` serializer as existing Python tooling;
-its hash agreement is not an independent JCS implementation check.
+A separate Node.js calculation compares the exact model and wrapped identity
+bytes with Python `rfc8785` for both templates. It also checks SHA-256 and
+normalization after reversing the six sortable collections. The version tests
+exercise both P10 templates against the M0/P08 structural readers, and exercise
+the P10 structural readers with legacy records and individual version defects.
 
 The CI context `Candidate P10 wire structure (not native conformance)` runs
 reproduction, structural/binding controls and the audit. Its receipt fingerprints
-all four schemas, twelve literal artifacts and review scripts. Existing package,
+all four schemas, the literal wire and reference artifacts, and review scripts. Node.js 24 is
+available to the wire tests in CI for the ECMAScript cross-check. Existing package,
 mathematical, reference, installation and numerical jobs remain enabled.
 
 The separate [proposed independent equation audit](../equation-audit.md) evaluates
 the literal ASTs against the pinned P09 laws, without importing the builders or
 schemas. Its mathematical evidence and exact weighted-transport checks are
 distinct from structural/reproduction checks and retain human review gates.
+
+## Illustrative positive-time reference results
+
+The [reference catalog](positive-time/catalog.json) identifies the accepted P09
+density-RK4 artifact, expected trace fingerprints, and explicit mapping from
+each canonical FIR state ID to its reference column. The
+[single-cell](positive-time/single-cell.result.json) and
+[three-strain](positive-time/three-strain.result.json) examples select 5, 10,
+40,000 and 80,000 seconds from the finest published traces. Both backend
+profiles use these illustrative reference values in future comparisons.
+Each case has a [Radau and Rodas5P manifest illustration](positive-time/)
+using P09 baseline tolerances, maximum step and RHS budget. The separate,
+closed `P10RunManifestIllustration` schema links exact source revisions, FIR
+identity, result-byte SHA-256 and P09 trace provenance. Its requested grid is the
+four positive sample times. `runtime_observations` is null, so counters, timings
+and observed environment/producer values belong only in separate research
+receipts. Both the proposed production schema and its audit validator reject
+the illustrations.
+
+Offline CI verifies every projected state against the original CSV header and
+four unmodified rows retained for each trace. The catalog pins the SHA-256 of
+the archive, compressed traces and retained samples. Result and manifest grids
+and direct observable copies compare as binary64, including signed zero.
+Zero-time count-to-initial-count comparisons are numerical. JCS still
+normalizes signed zero for identity.
+
+To reproduce extraction and compare the retained bytes against the full
+[published P09 study artifact](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979),
+download the original ZIP and run from the repository root:
+
+```sh
+uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /path/to/p09-study.zip
+```
+
+The checker verifies the ZIP and both gzip members before reselecting the four
+time rows without reformatting their fields or line endings. Without the
+archive argument it still requires the pinned retained samples and compares
+all projected states. A test changes a state and all its observable copies,
+recomputes the result-byte checksums and verifies that the internally
+consistent record fails the independent sample comparison.
 
 ## Evidence boundaries and remaining gates
 
@@ -88,10 +133,10 @@ token `0.0`, which the proposed raw-token rules reject. The bounded audit is
 not a general raw parser or portable RunRecord loader.
 
 Still required before native implementation: complete literal raw/binding/
-identity/rejection catalogs with expected categories/paths; independent
-Python–Julia/ECMAScript canonical byte/vector checks; acceptance and further
-coverage of the independent equation/reference mapping audit; positive-time numerical
-result examples; agreed native accuracy/oscillation/balance criteria; and human
+identity/rejection catalogs with expected categories/paths; expanded independent
+canonical byte/vector checks for the full catalog; acceptance and further
+coverage of the independent equation/reference mapping audit; positive-time backend capture manifests and verification;
+agreed native accuracy/oscillation/balance criteria; and human
 PI ratification/fixture acceptance at exact reviewed revisions. Native oscillator
 execution remains **NOT RUN — unsupported profile**. No release or issue closure
 follows from passing this candidate audit.

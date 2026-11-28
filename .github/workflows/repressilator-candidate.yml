@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'
@@ -30,9 +32,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.11.29'
@@ -40,9 +47,14 @@ jobs:
       - run: uv run --project packages/python --locked --offline python spec/oscillators/candidate_schemas.py --check
       - run: uv run --project packages/python --locked --offline python spec/oscillators/candidate_examples.py --check
       - run: uv run --project packages/python --locked --offline python -m unittest discover -s spec/oscillators -p 'test_wire*.py' -v
+      - run: uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py
+      - run: uv run --project packages/python --locked --offline python spec/oscillators/manifest_illustrations.py
       - run: uv run --project packages/python --locked --offline ruff check spec/oscillators/*.py
       - run: uv run --project packages/python --locked --offline ruff format --check spec/oscillators/*.py
       - run: mkdir -p artifacts/p10-wire
+      - run: uv run --project packages/python --locked --offline python spec/oscillators/test_wire_catalog.py --report artifacts/p10-wire/rejection-observations.json
+      - run: node spec/oscillators/identity_audit.cjs > artifacts/p10-wire/ecmascript-identity.json
+      - run: node spec/oscillators/identity_audit.cjs --catalog > artifacts/p10-wire/catalog-identity.json
       - run: uv run --project packages/python --locked --offline python spec/oscillators/review_candidates.py --output artifacts/p10-wire/structure-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -50,12 +62,144 @@ jobs:
           name: proposed-p10-wire-structure
           path: artifacts/p10-wire/
           if-no-files-found: warn
+  legacy-python:
+    name: P10 isolation in installed Python legacy readers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.29'
+      - run: uv build --project packages/python
+      - name: Run public native readers from a runtime-only wheel
+        run: |
+          uv venv --python 3.12 /tmp/fenix-p10-wheel
+          uv export --project packages/python --locked --no-dev --no-emit-project -o /tmp/fenix-p10-runtime.txt
+          uv pip install --python /tmp/fenix-p10-wheel/bin/python --require-hashes -r /tmp/fenix-p10-runtime.txt
+          uv pip install --python /tmp/fenix-p10-wheel/bin/python --no-deps packages/python/dist/*.whl
+          /tmp/fenix-p10-wheel/bin/python -I spec/oscillators/legacy_readers.py --output p10-legacy-python.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposed-p10-legacy-python
+          path: p10-legacy-python.json
+          if-no-files-found: error
+  legacy-julia:
+    name: P10 isolation in installed Julia legacy readers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10.13'
+      - name: Run public native readers from an independently installed archive
+        run: |
+          archive=$(mktemp -d)
+          git archive HEAD packages/julia conformance/julia_ode | tar -x -C "$archive"
+          julia --startup-file=no --project="$archive/conformance/julia_ode" -e 'using Pkg; Pkg.instantiate()'
+          JULIA_PKG_OFFLINE=true julia --startup-file=no --project="$archive/conformance/julia_ode" spec/oscillators/legacy_readers.jl p10-legacy-julia.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposed-p10-legacy-julia
+          path: p10-legacy-julia.json
+          if-no-files-found: error
+  strict-study:
+    name: P10 strict method study and pinned P09 comparisons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.29'
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10.13'
+      - run: uv sync --project conformance/oscillators --locked
+      - run: uv sync --project packages/python --locked
+      - run: julia --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
+      - name: Fetch the original P09 archive by exact artifact ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15156939979/zip > /tmp/p09-study.zip
+      - run: uv run --project conformance/oscillators --locked --offline python -m unittest discover -s conformance/oscillators/p10 -v
+      - run: uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/strict.py artifacts/p10-strict
+      - run: uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /tmp/p09-study.zip --report artifacts/p10-strict/p09-archive.json
+      - run: uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/test_strict.py --report artifacts/p10-strict/study-observations.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposed-p10-study-controls
+          path: artifacts/p10-strict/study-observations.json
+          if-no-files-found: error
+      - run: JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode conformance/oscillators/p10/strict.jl artifacts/p10-strict/inputs.json artifacts/p10-strict spec/oscillators/equation-probes.json
+      - run: uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/compare.py artifacts/p10-strict /tmp/p09-study.zip
+      - if: ${{ always() && hashFiles('artifacts/p10-strict/inputs.json') != '' }}
+        run: python conformance/oscillators/p10/inventory.py artifacts/p10-strict
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proposed-p10-strict-study
+          path: artifacts/p10-strict/
+          if-no-files-found: error
+  rejection-evidence:
+    name: P10 rejection witness evidence
+    needs: [wire-structure, legacy-python, legacy-julia, strict-study]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposed-p10-wire-structure
+          path: artifacts/inputs/proposed-p10-wire-structure
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposed-p10-study-controls
+          path: artifacts/inputs/proposed-p10-study-controls
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposed-p10-legacy-python
+          path: artifacts/inputs/proposed-p10-legacy-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposed-p10-legacy-julia
+          path: artifacts/inputs/proposed-p10-legacy-julia
+      - run: >-
+          python3 spec/oscillators/rejection_evidence.py
+          artifacts/inputs/proposed-p10-wire-structure/rejection-observations.json
+          artifacts/inputs/proposed-p10-study-controls/study-observations.json
+          artifacts/inputs/proposed-p10-legacy-python/p10-legacy-python.json
+          artifacts/inputs/proposed-p10-legacy-julia/p10-legacy-julia.json
+          artifacts/rejection-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposed-p10-rejection-evidence
+          path: artifacts/rejection-evidence.json
+          if-no-files-found: error
   candidate-study:
     name: Proposed repressilator feasibility (not native conformance)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'
@@ -81,6 +225,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'

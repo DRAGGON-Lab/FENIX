@@ -1,0 +1,58 @@
+{
+  "status": "illustrative_reference_projection",
+  "source_revision": "0ee6b4253775aa5379db0c11ff3af566727799cf",
+  "source_artifact_sha256": "acb17cc28b94a003de21cd496047ac488d8e2109d4c16ee18f73915838269237",
+  "source_artifact": "https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979",
+  "cases": [
+    {
+      "template": "single-cell",
+      "trace_file": "single-cell-RK4-0.3125.csv.gz",
+      "trace_sha256": "4b9cc55a2931cb1efa6fa38524e27ad52fafab44267c4220d5ff7b732ecf9871",
+      "reference_state_by_fir_id": {
+        "m1": "mRNA_1",
+        "m2": "mRNA_2",
+        "m3": "mRNA_3",
+        "p1": "protein_1",
+        "p2": "protein_2",
+        "p3": "protein_3"
+      },
+      "comparison_profiles": [
+        "python-scipy-oscillator-ode/0.1.0",
+        "julia-sciml-oscillator-ode/0.1.0"
+      ],
+      "sample_file": "single-cell.rk4-samples.csv",
+      "sample_sha256": "2331dd40fc0877d9668bfd26749c9f5ca10754f1dfe7f819adbb4fc4db162d15"
+    },
+    {
+      "template": "three-strain",
+      "trace_file": "three-strain-RK4-0.3125.csv.gz",
+      "trace_sha256": "601f84c7494af03c67a2ae4bbb4d99dd83f7005a9e73b85dd31b9a4391d5ef4f",
+      "reference_state_by_fir_id": {
+        "a11": "strain1.signal1",
+        "a12": "strain1.signal2",
+        "a13": "strain1.signal3",
+        "a21": "strain2.signal1",
+        "a22": "strain2.signal2",
+        "a23": "strain2.signal3",
+        "a31": "strain3.signal1",
+        "a32": "strain3.signal2",
+        "a33": "strain3.signal3",
+        "e1": "medium.signal1",
+        "e2": "medium.signal2",
+        "e3": "medium.signal3",
+        "m1": "mRNA_1",
+        "m2": "mRNA_2",
+        "m3": "mRNA_3",
+        "p1": "protein_1",
+        "p2": "protein_2",
+        "p3": "protein_3"
+      },
+      "comparison_profiles": [
+        "python-scipy-oscillator-ode/0.1.0",
+        "julia-sciml-oscillator-ode/0.1.0"
+      ],
+      "sample_file": "three-strain.rk4-samples.csv",
+      "sample_sha256": "1db419210b256716f9cec48fa1ee16197283e10fa447dda62402d03bb577efee"
+    }
+  ]
+}

@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import platform
+import struct
 from importlib.metadata import version
 from pathlib import Path
 
@@ -22,6 +24,47 @@ def require(condition, message):
 
 def read(path):
     return json.loads(Path(path).read_bytes())
+
+
+def transport_json(raw):
+    # Retain exact integer counters and the sign of the special integer-form zero.
+    return json.loads(
+        raw, parse_int=lambda token: -0.0 if token == "-0" else int(token)
+    )
+
+
+def binary64(values):
+    represented = [float(value) for value in values]
+    require(all(map(math.isfinite, represented)), "nonfinite transport number")
+    return struct.pack(f">{len(represented)}d", *represented)
+
+
+def audit_observable_copies(result):
+    indices = [
+        result["state_ids"].index(role) for role in result["observable_state_ids"]
+    ]
+    states = result["state_values"]
+    observables = result["observable_values"]
+    require(len(states) == len(observables), "observable row count mismatch")
+    for row, observed in zip(states, observables, strict=True):
+        require(
+            binary64(row[index] for index in indices) == binary64(observed),
+            "direct observable copies mismatch",
+        )
+
+
+def output_link_failures(manifest, result, raw):
+    failures = []
+    if manifest["output"]["sha256"] != hashlib.sha256(raw).hexdigest():
+        failures.append(("checksum mismatch", "/output/sha256"))
+    if binary64(manifest["execution"]["time_grid"]) != binary64(result["times"]):
+        failures.append(("grid mismatch", "/execution/time_grid"))
+    return failures
+
+
+def audit_output_link(manifest, result, raw):
+    failures = output_link_failures(manifest, result, raw)
+    require(not failures, f"result checksum/grid mismatch: {failures}")
 
 
 def validate(kind, document):
@@ -152,7 +195,14 @@ def source_bindings(design):
 
 
 def audit_pair(directory):
-    files = {path.name: read(path) for path in Path(directory).glob("*.json")}
+    files = {
+        path.name: (
+            transport_json(path.read_bytes())
+            if path.name.startswith("zero-grid.")
+            else read(path)
+        )
+        for path in Path(directory).glob("*.json")
+    }
     for name, document in files.items():
         kind = (
             "bioir"
@@ -347,26 +397,16 @@ def audit_pair(directory):
             result["observable_" + suffix] == [o[field] for o in model["observables"]],
             "result observable metadata mismatch",
         )
-    values = dict(zip(result["state_ids"], result["state_values"][0], strict=True))
-    require(
-        result["observable_values"]
-        == [[values[state] for state in result["observable_state_ids"]]],
-        "direct observable copies mismatch",
-    )
-    checksum = hashlib.sha256(
-        (Path(directory) / "zero-grid.result.json").read_bytes()
-    ).hexdigest()
+    audit_observable_copies(result)
+    result_raw = (Path(directory) / "zero-grid.result.json").read_bytes()
+    require(result["times"] == [0.0], "expected zero-only grid")
     for backend in ("python", "julia"):
         manifest = files[f"zero-grid.{backend}.manifest.json"]
         require(
             manifest["sources"] == sources and manifest["fir"]["digest"] == fir_digest,
             "manifest source/FIR mismatch",
         )
-        require(
-            manifest["output"]["sha256"] == checksum
-            and manifest["execution"]["time_grid"] == result["times"] == [0.0],
-            "result checksum/grid mismatch",
-        )
+        audit_output_link(manifest, result, result_raw)
         require(
             manifest["integration"] == "skipped_zero_grid"
             and manifest["evaluations"]["nfev"] == 0,
@@ -392,7 +432,9 @@ def main():
     paths = [
         *sorted((HERE / "schemas").glob("*.json")),
         *sorted((HERE / "examples").glob("*/*.json")),
+        *sorted((HERE / "examples").glob("*/*.csv")),
         *sorted(HERE.glob("*.py")),
+        HERE / "identity_audit.cjs",
     ]
     inputs = [
         HERE.parent / "results/proposals" / name

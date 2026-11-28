@@ -1,6 +1,6 @@
 {
   "kind": "RunManifest",
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "status": "success",
   "repeatability": "bounded_numerical_agreement",
   "sources": {
@@ -19,8 +19,8 @@
   },
   "fir": {
     "schema_version": "0.3.0",
-    "canonicalization_version": "0.2.0",
-    "digest": "0dff890e655b5015c0f4803af80ce659bd24d3ffa5f05226e2d98a63e145e39d"
+    "canonicalization_version": "0.3.0",
+    "digest": "5a00c70bc0ccff542f6c78fa14e5529aa2c82fc27225b3a3fb8441001f854bb3"
   },
   "execution": {
     "profile": "ode",
@@ -46,10 +46,10 @@
   },
   "integration": "skipped_zero_grid",
   "output": {
-    "schema_version": "0.2.0",
+    "schema_version": "0.3.0",
     "media_type": "application/json",
     "encoding": "utf-8",
-    "sha256": "f2ce8b8d7463fcf6f5c343808f1d156f6f61919e202678390c47f8e512b0da3d"
+    "sha256": "6fb345a6719f288f60d11d744b14099b289e916e24e37bc3e3d7d684a8ea1d47"
   },
   "producer": {
     "name": "P10-illustrative-not-executed",

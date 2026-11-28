@@ -1,0 +1,5 @@
+{
+  "case": "single-cell",
+  "method": "Radau",
+  "control": "integrate"
+}

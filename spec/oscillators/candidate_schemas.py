@@ -383,7 +383,7 @@ def result_schema():
         {k: v for k, v in result.items() if not k.startswith("$") and k != "title"},
     )
     properties = result["properties"]
-    properties["schema_version"] = const("0.2.0")
+    properties["schema_version"] = const(VERSION)
     states = list(state_owners(True))
     properties["state_ids"] = {
         "oneOf": [const(list(state_owners(c))) for c in (False, True)]
@@ -440,11 +440,11 @@ def manifest_schema():
         },
     )
     properties, definitions = result["properties"], result["definitions"]
-    properties["schema_version"] = const("0.2.0")
+    properties["schema_version"] = const(VERSION)
     definitions["source"]["properties"]["schema_version"] = const(VERSION)
     properties["fir"]["properties"]["schema_version"] = const(VERSION)
     properties["fir"]["properties"]["canonicalization_version"] = const(CANON)
-    properties["output"]["properties"]["schema_version"] = const("0.2.0")
+    properties["output"]["properties"]["schema_version"] = const(VERSION)
     python = definitions["pythonScipyODE"]
     python["properties"]["profile"] = const("python-scipy-oscillator-ode/0.1.0")
     solver = python["properties"]["solver"]
@@ -486,12 +486,62 @@ def manifest_schema():
     return result
 
 
+def illustration_schema():
+    production = manifest_schema()
+    props = production["properties"]
+    definitions = production["definitions"]
+    settings = copy.deepcopy(props["execution"])
+    settings["properties"]["time_grid"]["items"] = number(True)
+    backends = []
+    for name, method in (("pythonScipyODE", "Radau"), ("juliaScimlODE", "Rodas5P")):
+        profile = definitions[name]["properties"]["profile"]
+        solver = copy.deepcopy(definitions[name]["properties"]["solver"])
+        solver["properties"]["method"] = const(method)
+        backends.append(obj({"profile": profile, "solver": solver}))
+    return schema(
+        "run-manifest-illustration-oscillator",
+        {
+            **obj(
+                {
+                    "kind": const("P10RunManifestIllustration"),
+                    "schema_version": const(VERSION),
+                    "sources": props["sources"],
+                    "fir": props["fir"],
+                    "execution": settings,
+                    "output": props["output"],
+                    "backend": {"oneOf": backends},
+                    "runtime_observations": {"type": "null"},
+                    "reference": obj(
+                        {
+                            "source_revision": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{40}$",
+                            },
+                            "source_artifact_sha256": DIGEST,
+                            "trace_file": {
+                                "enum": [
+                                    "single-cell-RK4-0.3125.csv.gz",
+                                    "three-strain-RK4-0.3125.csv.gz",
+                                ]
+                            },
+                            "trace_sha256": DIGEST,
+                            "sample_sha256": DIGEST,
+                        }
+                    ),
+                }
+            ),
+            "definitions": {"source": definitions["source"]},
+        },
+    )
+
+
 def artifacts():
     return {
         "bioir-oscillator.schema.json": source_schema(),
         "fir-oscillator.schema.json": fir_schema(),
         "ode-result-oscillator.schema.json": result_schema(),
         "run-manifest-oscillator.schema.json": manifest_schema(),
+        "run-manifest-illustration-oscillator.schema.json": illustration_schema(),
     }
 
 

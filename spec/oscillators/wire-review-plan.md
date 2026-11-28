@@ -89,7 +89,13 @@ exact transport cancellation. Its asymmetry controls expose wrong role bindings
 that symmetric primary values can hide. This is proposed evidence, requiring
 acceptance and further coverage rather than an exhaustive mathematical proof.
 
-Independent P10 raw-input/identity/rejection reports, accepted equation/reference
-mapping coverage, positive-time result examples, native oscillator
-execution/parity, installed native examples and human P10 ratification remain
-**NOT RUN / pending**. Existing nonlinear reference CI is separate evidence.
+The [literal catalog](catalog/README.md) indexes the wire matrix, raw-byte
+witnesses, exact producer and reference corruption controls, and independently
+checked model and wrapped identity bytes. The [installed legacy-reader
+evidence](legacy-readers.md) records the public M0/P08 diagnostics alongside
+the schema checks. The positive-time illustrations are verified against the
+separate P09 trace samples. The [strict method study](../../conformance/oscillators/p10/README.md)
+records all four methods and the proposed trajectory, cycle and balance criteria.
+
+Native oscillator implementation, reciprocal readback, installed examples
+and explicit PI P10 ratification remain pending.

@@ -1,5 +1,5 @@
 {
-  "canonicalization_version": "0.2.0",
+  "canonicalization_version": "0.3.0",
   "model": {
     "schema_version": "0.3.0",
     "template": "repressilator.three_strain.v1",

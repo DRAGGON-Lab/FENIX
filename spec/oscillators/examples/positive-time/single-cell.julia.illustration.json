@@ -1,0 +1,72 @@
+{
+  "schema_version": "0.3.0",
+  "sources": {
+    "design": {
+      "schema_version": "0.3.0",
+      "id": "single-cell",
+      "revision": 1,
+      "digest": "53b5896fbb554b9126600d3a61745ce4bc96cbee7e04c270708d09ccfd0c6ec7"
+    },
+    "experiment": {
+      "schema_version": "0.3.0",
+      "id": "scenario",
+      "revision": 1,
+      "digest": "ff178b86ec2e5925d094ee94a05c92ffd9087da6f2c5805482c863848b49a2b0"
+    }
+  },
+  "fir": {
+    "schema_version": "0.3.0",
+    "canonicalization_version": "0.3.0",
+    "digest": "eb856e7b533c03b28fe422c3929a9c3ba5c67a6ed7b12472bad0b41fc4a3981e"
+  },
+  "kind": "P10RunManifestIllustration",
+  "execution": {
+    "profile": "ode",
+    "time_grid": [
+      5,
+      10,
+      40000,
+      80000
+    ],
+    "rtol": 1e-08,
+    "atol": 1e-09,
+    "max_step": 5.0,
+    "max_nfev": 2000000
+  },
+  "output": {
+    "schema_version": "0.3.0",
+    "media_type": "application/json",
+    "encoding": "utf-8",
+    "sha256": "aa9c958b0054e40c5e5e99071828910810c46da73a202b750cfe65a70a09bc34"
+  },
+  "backend": {
+    "profile": "julia-sciml-oscillator-ode/0.1.0",
+    "solver": {
+      "name": "SciMLBase.solve",
+      "method": "Rodas5P",
+      "options": {
+        "dt": null,
+        "adaptive": true,
+        "saveat": "requested_grid",
+        "save_start": false,
+        "save_end": true,
+        "save_everystep": false,
+        "dense": false,
+        "callback": null,
+        "force_dtmin": false,
+        "dtmin": "backend_default",
+        "maxiters": 1000000,
+        "jacobian": "state_dependent_exact_inplace",
+        "time_derivative": "autonomous_zero_inplace"
+      }
+    }
+  },
+  "runtime_observations": null,
+  "reference": {
+    "source_revision": "0ee6b4253775aa5379db0c11ff3af566727799cf",
+    "source_artifact_sha256": "acb17cc28b94a003de21cd496047ac488d8e2109d4c16ee18f73915838269237",
+    "trace_file": "single-cell-RK4-0.3125.csv.gz",
+    "trace_sha256": "4b9cc55a2931cb1efa6fa38524e27ad52fafab44267c4220d5ff7b732ecf9871",
+    "sample_sha256": "2331dd40fc0877d9668bfd26749c9f5ca10754f1dfe7f819adbb4fc4db162d15"
+  }
+}

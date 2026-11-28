@@ -11,6 +11,7 @@ an existing ratified schema in place.
 | [FIR](fir-oscillator.schema.json) | Both template/version branches; fixed state owners/scopes; exact flux/equation AST sets including zero rates and population-valued updates; complete symbol-map shape |
 | [ODEResult](ode-result-oscillator.schema.json) | New result version, exact canonical state-ID order, per-state owner/scope/unit arrays, sample-major count matrices and direct-observable metadata shapes |
 | [RunManifest](run-manifest-oscillator.schema.json) | New source/FIR/result version references and nonlinear Python/Julia backend profiles; profile-specific Jacobian/counter fields and existing P07 core shapes |
+| [P10RunManifestIllustration](run-manifest-illustration-oscillator.schema.json) | Separate closed record of positive-time baseline settings and pinned reference projection with absent runtime observations |
 
 Every defined scientific object rejects unknown fields. Source metadata remains
 an optional descriptive object under P01. Collection role coverage uses exact

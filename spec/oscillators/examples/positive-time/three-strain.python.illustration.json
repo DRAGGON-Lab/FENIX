@@ -1,0 +1,64 @@
+{
+  "schema_version": "0.3.0",
+  "sources": {
+    "design": {
+      "schema_version": "0.3.0",
+      "id": "three-strain",
+      "revision": 1,
+      "digest": "ebb9c7b1ac5a54171274d2a66b672537a02641879ec046495c5c042539589512"
+    },
+    "experiment": {
+      "schema_version": "0.3.0",
+      "id": "scenario",
+      "revision": 1,
+      "digest": "8b7ce425d6cd5f04ae7059df2d32993f85d7c9834bfc200ba00edf467b8fb789"
+    }
+  },
+  "fir": {
+    "schema_version": "0.3.0",
+    "canonicalization_version": "0.3.0",
+    "digest": "5a00c70bc0ccff542f6c78fa14e5529aa2c82fc27225b3a3fb8441001f854bb3"
+  },
+  "kind": "P10RunManifestIllustration",
+  "execution": {
+    "profile": "ode",
+    "time_grid": [
+      5,
+      10,
+      40000,
+      80000
+    ],
+    "rtol": 1e-08,
+    "atol": 1e-09,
+    "max_step": 5.0,
+    "max_nfev": 2000000
+  },
+  "output": {
+    "schema_version": "0.3.0",
+    "media_type": "application/json",
+    "encoding": "utf-8",
+    "sha256": "e301a8dff7d4b922c3c7af2554365977dd2a85da8d8f99ce9ddfae99ef32b0a1"
+  },
+  "backend": {
+    "profile": "python-scipy-oscillator-ode/0.1.0",
+    "solver": {
+      "name": "scipy.integrate.solve_ivp",
+      "method": "Radau",
+      "options": {
+        "first_step": null,
+        "vectorized": false,
+        "dense_output": false,
+        "events": null,
+        "jacobian": "state_dependent_exact"
+      }
+    }
+  },
+  "runtime_observations": null,
+  "reference": {
+    "source_revision": "0ee6b4253775aa5379db0c11ff3af566727799cf",
+    "source_artifact_sha256": "acb17cc28b94a003de21cd496047ac488d8e2109d4c16ee18f73915838269237",
+    "trace_file": "three-strain-RK4-0.3125.csv.gz",
+    "trace_sha256": "601f84c7494af03c67a2ae4bbb4d99dd83f7005a9e73b85dd31b9a4391d5ef4f",
+    "sample_sha256": "1db419210b256716f9cec48fa1ee16197283e10fa447dda62402d03bb577efee"
+  }
+}

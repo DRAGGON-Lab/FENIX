@@ -1,0 +1,5 @@
+# Preserve the literal transport and identity evidence across checkouts.
+catalog/inputs/*.input -text
+catalog/inputs/whitespace-and-key-permutation.input whitespace=-blank-at-eol,-blank-at-eof
+catalog/expected/*.jcs -text
+examples/positive-time/*.rk4-samples.csv -text
