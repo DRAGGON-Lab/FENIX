@@ -87,8 +87,14 @@ each canonical FIR state ID to its reference column. The
 [three-strain](positive-time/three-strain.result.json) examples select 5, 10,
 40,000 and 80,000 seconds from the finest published traces. Both backend
 profiles use these illustrative reference values in future comparisons.
-Positive-time capture manifests and observed backend counters depend on the
-numerical feasibility and native execution work.
+Each case has a [Radau and Rodas5P manifest illustration](positive-time/)
+using P09 baseline tolerances, maximum step and RHS budget. The separate,
+closed `P10RunManifestIllustration` schema links exact source revisions, FIR
+identity, result-byte SHA-256 and P09 trace provenance. Its requested grid is the
+four positive sample times. `runtime_observations` is null, so counters, timings
+and observed environment/producer values belong only in separate research
+receipts. Both the proposed production schema and its audit validator reject
+the illustrations.
 
 Offline CI verifies every projected state against the original CSV header and
 four unmodified rows retained for each trace. The catalog pins the SHA-256 of

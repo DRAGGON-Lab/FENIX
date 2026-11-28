@@ -486,12 +486,62 @@ def manifest_schema():
     return result
 
 
+def illustration_schema():
+    production = manifest_schema()
+    props = production["properties"]
+    definitions = production["definitions"]
+    settings = copy.deepcopy(props["execution"])
+    settings["properties"]["time_grid"]["items"] = number(True)
+    backends = []
+    for name, method in (("pythonScipyODE", "Radau"), ("juliaScimlODE", "Rodas5P")):
+        profile = definitions[name]["properties"]["profile"]
+        solver = copy.deepcopy(definitions[name]["properties"]["solver"])
+        solver["properties"]["method"] = const(method)
+        backends.append(obj({"profile": profile, "solver": solver}))
+    return schema(
+        "run-manifest-illustration-oscillator",
+        {
+            **obj(
+                {
+                    "kind": const("P10RunManifestIllustration"),
+                    "schema_version": const(VERSION),
+                    "sources": props["sources"],
+                    "fir": props["fir"],
+                    "execution": settings,
+                    "output": props["output"],
+                    "backend": {"oneOf": backends},
+                    "runtime_observations": {"type": "null"},
+                    "reference": obj(
+                        {
+                            "source_revision": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{40}$",
+                            },
+                            "source_artifact_sha256": DIGEST,
+                            "trace_file": {
+                                "enum": [
+                                    "single-cell-RK4-0.3125.csv.gz",
+                                    "three-strain-RK4-0.3125.csv.gz",
+                                ]
+                            },
+                            "trace_sha256": DIGEST,
+                            "sample_sha256": DIGEST,
+                        }
+                    ),
+                }
+            ),
+            "definitions": {"source": definitions["source"]},
+        },
+    )
+
+
 def artifacts():
     return {
         "bioir-oscillator.schema.json": source_schema(),
         "fir-oscillator.schema.json": fir_schema(),
         "ode-result-oscillator.schema.json": result_schema(),
         "run-manifest-oscillator.schema.json": manifest_schema(),
+        "run-manifest-illustration-oscillator.schema.json": illustration_schema(),
     }
 
 
