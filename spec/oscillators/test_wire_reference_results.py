@@ -1,11 +1,13 @@
 """Independent sample and binary64 transport failure controls."""
 
+import gzip
 import json
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import check_reference_results as reference
 import review_candidates as review
@@ -28,6 +30,44 @@ class TestReferenceResults(unittest.TestCase):
             (Path(folder) / case["sample_file"]).write_bytes(b"tampered")
             with self.assertRaisesRegex(ValueError, "sample fingerprint"):
                 reference.check(case, raw)
+
+    def test_archive_checks_raw_header_and_all_four_rows(self):
+        header = b"# time_s,state\r\n"
+        rows = [f"{time},1.00\r\n".encode() for time in reference.TIMES]
+        trace = gzip.compress(header + b"0,1.00\r\n" + b"".join(rows))
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(reference, "REFERENCES", Path(folder)),
+        ):
+            archive_path = Path(folder) / "study.zip"
+            with ZipFile(archive_path, "w") as archive:
+                archive.writestr("independent-rk4/trace.csv.gz", trace)
+            sample_path = Path(folder) / "samples.csv"
+            sample_path.write_bytes(header + b"".join(rows))
+            catalog = {
+                "source_artifact_sha256": reference.sha256(archive_path.read_bytes()),
+                "cases": [
+                    {
+                        "template": "control",
+                        "trace_file": "trace.csv.gz",
+                        "trace_sha256": reference.sha256(trace),
+                        "sample_file": sample_path.name,
+                    }
+                ],
+            }
+            evidence = reference.compare_archive(archive_path, catalog)
+            self.assertEqual(
+                evidence["traces"]["control"]["retained_sample"]["sha256"],
+                reference.sha256(sample_path.read_bytes()),
+            )
+            original = [header, *rows]
+            for i, line in enumerate(original):
+                with self.subTest(line=i):
+                    changed = original.copy()
+                    changed[i] = line.replace(b"\r\n", b"\n")
+                    sample_path.write_bytes(b"".join(changed))
+                    with self.assertRaisesRegex(ValueError, "retained rows differ"):
+                        reference.compare_archive(archive_path, catalog)
 
     def test_rehashed_wrong_trajectory_is_consistent_but_fails_reference(self):
         for case in review.read(reference.REFERENCES / "catalog.json")["cases"]:

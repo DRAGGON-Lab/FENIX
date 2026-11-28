@@ -49,6 +49,10 @@ def main(folder):
             if path.is_file() and path.name != "inventory.json"
         },
     }
+    archive_receipt = folder / "p09-archive.json"
+    inventory["verified_p09_archive"] = (
+        json.loads(archive_receipt.read_bytes()) if archive_receipt.is_file() else None
+    )
     with (folder / "inventory.json").open("x") as output:
         json.dump(inventory, output, indent=2)
         output.write("\n")

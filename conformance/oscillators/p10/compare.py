@@ -11,6 +11,7 @@ from itertools import pairwise
 from zipfile import ZipFile
 
 import numpy as np
+import jacobian
 from strict import HERE, inputs, reference, study, write_json
 
 SPEC = HERE.parents[2] / "spec/oscillators"
@@ -244,62 +245,97 @@ def components(job, grid, actual):
     }
 
 
+def state_ids(case):
+    ids = [f"{role}{i}" for role in ("m", "p") for i in range(1, 4)]
+    if "populations" in case:
+        ids += [f"a{j}{k}" for j in range(1, 4) for k in range(1, 4)]
+        ids += [f"e{k}" for k in range(1, 4)]
+    return ids
+
+
+def lift(value):
+    if isinstance(value, dict):
+        return {key: lift(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [lift(item) for item in value]
+    return Decimal.from_float(value) if isinstance(value, float) else value
+
+
+def centered(case, step, precision):
+    with localcontext() as ctx:
+        ctx.prec, ctx.rounding = precision, ROUND_HALF_EVEN
+        state = [jacobian.exact(value) for value in case["initial_counts"]]
+        columns = []
+        for i, value in enumerate(state):
+            h = max(Decimal(1), abs(value)) * step
+            lo, hi = state.copy(), state.copy()
+            lo[i], hi[i] = value - h, value + h
+            below, above = reference.rhs(case, lo), reference.rhs(case, hi)
+            columns.append(
+                [(b - a) / (2 * h) for a, b in zip(below, above, strict=True)]
+            )
+        return list(zip(*columns, strict=True))
+
+
+def max_gap(first, second):
+    return max(
+        abs(a - b)
+        for left, right in zip(first, second, strict=True)
+        for a, b in zip(left, right, strict=True)
+    )
+
+
 def jacobians(sciml):
     probes = json.loads((SPEC / "equation-probes.json").read_bytes())["cases"]
-    julia = {row["case"]: np.asarray(row["matrix"]) for row in sciml["jacobians"]}
+    julia = {row["case"]: row for row in sciml["jacobians"]}
+    if len(julia) != len(sciml["jacobians"]) or set(julia) != {
+        probe["id"] for probe in probes
+    }:
+        raise ValueError("SciML Jacobian probes differ")
+    scipy_roles = {
+        case["template"]: {
+            label: state for state, label in case["reference_state_by_fir_id"].items()
+        }
+        for case in json.loads(CATALOG.read_bytes())["cases"]
+    }
     rows = {}
     with localcontext() as ctx:
-        ctx.prec, ctx.rounding = 80, ROUND_HALF_EVEN
+        ctx.prec, ctx.rounding = 160, ROUND_HALF_EVEN
         for case in probes:
-            state = [Decimal.from_float(float(x)) for x in case["initial_counts"]]
-
-            def lift(value):
-                if isinstance(value, dict):
-                    return {k: lift(v) for k, v in value.items()}
-                if isinstance(value, list):
-                    return [lift(v) for v in value]
-                return Decimal.from_float(value) if isinstance(value, float) else value
-
-            def centered(step, state, lifted):
-                columns = []
-                for i, value in enumerate(state):
-                    h = max(Decimal(1), abs(value)) * step
-                    lo, hi = state.copy(), state.copy()
-                    lo[i], hi[i] = value - h, value + h
-                    below, above = (
-                        reference.rhs(lifted, lo),
-                        reference.rhs(lifted, hi),
-                    )
-                    columns.append(
-                        [
-                            float((b - a) / (2 * h))
-                            for a, b in zip(below, above, strict=True)
-                        ]
-                    )
-                return np.array(columns).T
-
-            independent = centered(Decimal("1e-20"), state, lift(case))
-            refinement = centered(Decimal("1e-22"), state, lift(case))
+            ids = state_ids(case)
+            lifted = lift(case)
+            coarse = centered(lifted, Decimal("1e-20"), 160)
+            refined = centered(lifted, Decimal("1e-22"), 160)
+            lower_precision = centered(lifted, Decimal("1e-22"), 80)
             _, jac = study.field(case)
+            mapping = scipy_roles[case["id"].removeprefix("asymmetric-")]
+            scipy_ids = [mapping[label] for label in study.labels(case)]
             observed = {
-                "SciPy": jac(0, np.array(state, dtype=float)),
+                "SciPy": {
+                    "row_state_ids": scipy_ids,
+                    "column_state_ids": scipy_ids,
+                    "matrix": jac(
+                        0, np.array(case["initial_counts"], dtype=float)
+                    ).tolist(),
+                },
                 "SciML": julia[case["id"]],
             }
             rows[case["id"]] = {
-                "columns": study.labels(case),
-                "independent": independent.tolist(),
-                "max_refinement_gap": float(np.max(np.abs(refinement - independent))),
+                "row_state_ids": ids,
+                "column_state_ids": ids,
+                "reference": [[str(value) for value in row] for row in refined],
+                "max_refinement_gap": str(max_gap(refined, coarse)),
+                "max_precision_gap": str(max_gap(refined, lower_precision)),
                 "backends": {
-                    name: {
-                        "matrix": matrix.tolist(),
-                        "max_absolute_error": float(
-                            np.max(np.abs(matrix - refinement))
-                        ),
-                    }
+                    name: matrix | jacobian.compare(ids, refined, matrix)
                     for name, matrix in observed.items()
                 },
             }
-    return rows
+    return {
+        "absolute_s_inverse": str(jacobian.ABSOLUTE),
+        "relative": str(jacobian.RELATIVE),
+        "probes": rows,
+    }
 
 
 def report(folder, archive):
@@ -423,5 +459,16 @@ if __name__ == "__main__":
             run["setting"],
             run.get("condition", "comparison gate"),
         )
-    if failures:
+    jacobian_failures = []
+    for probe, row in result["jacobians"]["probes"].items():
+        for backend, comparison in row["backends"].items():
+            worst = comparison["worst_entry"]
+            print(
+                f"{probe} {backend} Jacobian {comparison['status']}: "
+                f"{worst['row_state_id']}/{worst['column_state_id']} "
+                f"error/bound={float(worst['error_to_bound']):.6g}"
+            )
+            if comparison["status"] == "FAIL":
+                jacobian_failures.append((probe, backend))
+    if failures or jacobian_failures:
         raise SystemExit(1)

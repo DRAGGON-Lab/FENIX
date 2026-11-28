@@ -392,7 +392,12 @@ except for new discriminators and the explicitly multi-state derivative options:
   transport; never relabel W-matrix counts as LU counts.
 
 Exact state-dependent Jacobians follow P09 and require independent
-finite-difference/reference evidence before native adoption. Existing M0 backend
+finite-difference/reference evidence before native adoption. For both asymmetric
+probes, propose the inclusive entrywise bound
+`|J_native − J_ref| ≤ 1e-14 s⁻¹ + 1e-12 × |J_ref|`. The absolute term covers
+zero and near-zero entries and the relative term scales with larger derivatives.
+Align both axes by explicit state ID and retain the high-precision reference
+through comparison. Existing M0 backend
 profiles retain their exact original derivative options and scope. An old profile
 cannot be used to claim a nonlinear oscillator run.
 
@@ -458,7 +463,8 @@ Before implementation, provide and independently review:
 After those gates, implement independent native languages in separate focused
 PRs, then run exact FIR parity, source-linked capture/readback, independent
 trajectory/cycle/balance checks, clean installations and all original M0/M1
-regressions. Native and scientific implementation acceptance remain separate
+regressions. After PI approval and merge of this contract, require both native
+backends to pass the same independent Jacobian comparator in conformance CI. Native and scientific implementation acceptance remain separate
 from contract approval; no merge, issue closure or release follows automatically.
 
 PI review choices include version identifiers; fixed template/source-role

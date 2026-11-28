@@ -14,7 +14,8 @@ import check_reference_results as reference
 import manifest_illustrations as illustrations
 import review_candidates as review
 import rfc8785
-from jsonschema import ValidationError
+from jsonschema import Draft7Validator, ValidationError
+from rejection_evidence import observation
 
 CATALOG = review.HERE / "catalog"
 ROOT = review.HERE.parents[1]
@@ -42,7 +43,64 @@ def normalize(model):
     return normalized
 
 
+def pointer(path):
+    return "".join(
+        "/" + str(part).replace("~", "~0").replace("/", "~1") for part in path
+    )
+
+
+def branch_errors(kind, value):
+    schema = review.read(review.HERE / "schemas" / f"{kind}-oscillator.schema.json")
+    prefix = ()
+    if kind == "bioir":
+        prefix = ("content",)
+        value = value["content"]
+        branches = schema["properties"]["content"]["oneOf"]
+        branch = next(
+            candidate
+            for candidate in branches
+            if candidate["properties"]["kind"]["const"] == value["kind"]
+            and candidate["properties"].get("template", {}).get("const")
+            == value.get("template")
+        )
+    elif kind == "fir":
+        branch = next(
+            candidate
+            for candidate in schema["oneOf"]
+            if candidate["properties"]["model"]["properties"]["template"]["const"]
+            == value["model"]["template"]
+        )
+    elif kind == "run-manifest":
+        prefix = ("backend",)
+        value = value["backend"]
+        branch = next(
+            candidate
+            for candidate in schema["definitions"].values()
+            if candidate["properties"].get("profile", {}).get("const")
+            == value["profile"]
+        )
+    else:
+        branch = next(
+            candidate["then"]
+            for candidate in schema["allOf"]
+            if Draft7Validator(candidate["if"]).is_valid(value)
+        )
+    return sorted(
+        (error.validator, pointer((*prefix, *error.absolute_path)))
+        for error in Draft7Validator(branch).iter_errors(value)
+    )
+
+
 class TestLiteralCatalog(unittest.TestCase):
+    observations = None
+
+    def record(self, row, checker, outcome, **fields):
+        if self.observations is None:
+            return
+        self.observations.setdefault(row["id"], []).append(
+            observation(checker, outcome, **fields)
+        )
+
     def test_every_matrix_area_indexed_with_literal_witnesses(self):
         rows = json.loads(read("catalog.json"))["cases"]
         plan = (review.HERE / "wire-review-plan.md").read_text()
@@ -85,6 +143,13 @@ class TestLiteralCatalog(unittest.TestCase):
                         (failure.exception.category, failure.exception.path),
                         (outcome["category"], outcome["pointer"]),
                     )
+                    self.record(
+                        row,
+                        "independent P01 strict_parse",
+                        "rejected",
+                        category=failure.exception.category,
+                        instance=failure.exception.path,
+                    )
 
     def test_exact_population_tokens_and_range(self):
         class Number(str):
@@ -108,7 +173,19 @@ class TestLiteralCatalog(unittest.TestCase):
                 else:
                     category = None
                 self.assertEqual(category, row["expected"]["category"])
-                if category is None:
+                if category is not None:
+                    self.record(
+                        row,
+                        "bounded population token/range check",
+                        "condition_verified",
+                        instance="/content/populations/0/value",
+                        condition={
+                            "INTEGER_TOKEN": "invalid integer token",
+                            "INTEGER_RANGE": "above safe range",
+                            "SCHEMA": "below minimum",
+                        }[category],
+                    )
+                else:
                     document = strict_parse(read(row["input"]), detailed=True)
                     review.validate("bioir", document)
                     self.assertEqual(
@@ -136,11 +213,24 @@ class TestLiteralCatalog(unittest.TestCase):
                 content = document["content"]
                 if row["id"] == "stale-digest":
                     self.assertNotEqual(review.hashed(content), document["digest"])
+                    self.record(
+                        row,
+                        "bounded source digest check",
+                        "condition_verified",
+                        instance="/digest",
+                        condition="digest mismatch",
+                    )
                     continue
                 self.assertEqual(review.hashed(content), document["digest"])
                 if row["expected"]["stage"] == "binding":
                     with self.assertRaisesRegex(ValueError, bindings[row["id"]]):
                         review.source_bindings(content)
+                    self.record(
+                        row,
+                        "bounded source bindings check",
+                        "rejected",
+                        condition=bindings[row["id"]],
+                    )
                 if "predecessor" in row["companions"]:
                     predecessor = json.loads(read(row["companions"]["predecessor"]))
                     self.assertEqual(content["id"], predecessor["content"]["id"])
@@ -153,6 +243,13 @@ class TestLiteralCatalog(unittest.TestCase):
                         self.assertEqual(
                             content["revision"], predecessor["content"]["revision"]
                         )
+                        self.record(
+                            row,
+                            "bounded predecessor comparison",
+                            "condition_verified",
+                            instance="/content/revision",
+                            condition="same revision with changed content",
+                        )
                 if "design" in row["companions"]:
                     design = json.loads(read(row["companions"]["design"]))
                     exact = {
@@ -164,6 +261,13 @@ class TestLiteralCatalog(unittest.TestCase):
                         self.assertEqual(content["design"], exact)
                     else:
                         self.assertNotEqual(content["design"], exact)
+                        self.record(
+                            row,
+                            "bounded design link comparison",
+                            "condition_verified",
+                            instance="/content/design",
+                            condition="reference differs from supplied design",
+                        )
 
     def test_same_fir_does_not_rebind_existing_run_to_renamed_pair(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -210,6 +314,12 @@ class TestLiteralCatalog(unittest.TestCase):
                                 ValueError, "source parameter value"
                             ):
                                 review.audit_pair(directory)
+                            self.record(
+                                row,
+                                "bounded source correspondence audit",
+                                "rejected",
+                                condition="source parameter value mismatch",
+                            )
                         else:
                             review.audit_pair(directory)
                 elif stage == "transport":
@@ -217,13 +327,56 @@ class TestLiteralCatalog(unittest.TestCase):
                     companion = read(row["companions"]["result"])
                     result = review.transport_json(companion)
                     if outcome["outcome"] == "reject":
-                        with self.assertRaisesRegex(ValueError, "result checksum/grid"):
-                            review.audit_output_link(value, result, companion)
+                        failures = review.output_link_failures(value, result, companion)
+                        expected_condition = {
+                            "grid-zero-sign": "grid mismatch",
+                            "wrong-result-checksum": "checksum mismatch",
+                        }[row["id"]]
+                        self.assertEqual(
+                            failures, [(expected_condition, outcome["pointer"])]
+                        )
+                        condition, instance = failures[0]
+                        self.record(
+                            row,
+                            "bounded result link check",
+                            "rejected",
+                            condition=condition,
+                            instance=instance,
+                        )
                     else:
                         review.audit_output_link(value, result, companion)
                 elif outcome["outcome"] == "reject":
                     with self.assertRaises(ValidationError):
                         review.validate(row["kind"], value)
+                    errors = branch_errors(row["kind"], value)
+                    expected = {
+                        "single-cell-wrong-version": [
+                            ("const", "/content/schema_version")
+                        ],
+                        "three-strain-wrong-version": [
+                            ("const", "/content/schema_version")
+                        ],
+                        "bool-number": [("oneOf", "/content/parameters")],
+                        "omitted-reaction": [("minItems", "/model/reactions")],
+                        "transcript-consumption": [("enum", "/model/reactions/45")],
+                        "wrong-result-scope": [("const", "/state_scopes")],
+                        "radau-wrong-jacobian": [
+                            ("const", "/backend/solver/options/jacobian"),
+                            ("enum", "/backend/solver/options/jacobian"),
+                        ],
+                        "rodas5p-wrong-jacobian": [
+                            ("const", "/backend/solver/options/jacobian")
+                        ],
+                    }[row["id"]]
+                    self.assertEqual(errors, expected)
+                    for keyword, instance in errors:
+                        self.record(
+                            row,
+                            "Draft7Validator applicable branch",
+                            "rejected",
+                            keyword=keyword,
+                            instance=instance,
+                        )
                 else:
                     review.validate(row["kind"], value)
 
@@ -245,8 +398,18 @@ class TestLiteralCatalog(unittest.TestCase):
                     name, read(row["companions"]["manifest"]), raw
                 )
                 if row["expected"]["outcome"] == "reject":
-                    with self.assertRaisesRegex(ValueError, "projected state values"):
+                    with self.assertRaises(reference.StateSampleMismatch) as failure:
                         reference.check(cases[name], raw)
+                    self.assertEqual(
+                        failure.exception.pointers, [row["expected"]["pointer"]]
+                    )
+                    self.record(
+                        row,
+                        "independent retained P09 reference",
+                        "rejected",
+                        instance=failure.exception.pointers[0],
+                        condition="projected state sample mismatch",
+                    )
                 else:
                     reference.check(cases[name], raw)
 
@@ -284,3 +447,18 @@ class TestLiteralCatalog(unittest.TestCase):
                     hashlib.sha256(wrapper).hexdigest(), expected["digest"]
                 )
                 self.assertEqual(observed[row["id"]], expected["digest"])
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    TestLiteralCatalog.observations = {}
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestLiteralCatalog)
+    if not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():
+        raise SystemExit(1)
+    with args.report.open("x") as stream:
+        json.dump(TestLiteralCatalog.observations, stream, indent=2)
+        stream.write("\n")

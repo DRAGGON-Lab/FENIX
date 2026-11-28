@@ -11,6 +11,8 @@ import strict
 
 
 class StrictControls(unittest.TestCase):
+    observations = None
+
     def test_literal_controls_report_the_first_offending_condition(self):
         catalog = strict.HERE.parents[2] / "spec/oscillators/catalog"
         jobs = strict.inputs()["runs"]
@@ -64,8 +66,31 @@ class StrictControls(unittest.TestCase):
                 self.assertEqual(trajectory is None, expected is not None)
                 if expected is not None:
                     self.assertIsNotNone(observed["time_s"])
+                    if self.observations is not None:
+                        self.observations[entry["id"]] = {
+                            "condition": observed["condition"],
+                            "time_s": observed["time_s"],
+                            "state_id": observed["state_id"],
+                            "value": observed["value"],
+                        }
                 if expected == "NEGATIVE_SENSOR_STAGE":
                     self.assertEqual(
                         (observed["time_s"], observed["state_id"], observed["value"]),
                         (0.25, "protein_3", -0.125),
                     )
+
+
+if __name__ == "__main__":
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    StrictControls.observations = {}
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(StrictControls)
+    if not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():
+        raise SystemExit(1)
+    with args.report.open("x") as stream:
+        json.dump(StrictControls.observations, stream, indent=2)
+        stream.write("\n")

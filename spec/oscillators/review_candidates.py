@@ -53,12 +53,18 @@ def audit_observable_copies(result):
         )
 
 
+def output_link_failures(manifest, result, raw):
+    failures = []
+    if manifest["output"]["sha256"] != hashlib.sha256(raw).hexdigest():
+        failures.append(("checksum mismatch", "/output/sha256"))
+    if binary64(manifest["execution"]["time_grid"]) != binary64(result["times"]):
+        failures.append(("grid mismatch", "/execution/time_grid"))
+    return failures
+
+
 def audit_output_link(manifest, result, raw):
-    require(
-        manifest["output"]["sha256"] == hashlib.sha256(raw).hexdigest()
-        and binary64(manifest["execution"]["time_grid"]) == binary64(result["times"]),
-        "result checksum/grid mismatch",
-    )
+    failures = output_link_failures(manifest, result, raw)
+    require(not failures, f"result checksum/grid mismatch: {failures}")
 
 
 def validate(kind, document):

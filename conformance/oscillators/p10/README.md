@@ -38,23 +38,35 @@ budget with the configured solver.
   bounds.
 - At the two asymmetric P10 probes, compare each backend Jacobian to centered
   differences of the independently authored P09 count-space laws at high
-  precision and two perturbation scales. Record the matrices, the observed
-  refinement difference and error. An acceptance threshold for a future
-  native Jacobian suite requires PI review.
+  precision and two perturbation scales. Align both axes by FIR state ID and
+  keep the Decimal reference through comparison. The proposed inclusive bound
+  is `|J_native − J_ref| ≤ 1e-14 s⁻¹ + 1e-12 × |J_ref|` per entry. The absolute
+  term covers zero and near-zero entries and the relative term scales with
+  larger derivatives. The report includes each backend and probe's worst entry,
+  error-to-bound ratio, step-refinement and precision gaps. After PI approval
+  and merge, both native backends must pass the same independent comparator in
+  conformance CI.
 
 ## Reproduce
 
 Use Python 3.12, the locked oscillator environment, Julia 1.10.13 and the
 locked `conformance/julia_ode` project. Download the [original P09 study
 archive](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979).
-The comparison checks the archive SHA-256 and the two finest trace hashes.
+The retained-sample check verifies the full archive and both trace hashes,
+compares the original header and all four retained rows byte for byte, and
+then verifies each projected value. Its receipt is included in the strict
+inventory with archive, trace and retained-sample fingerprints. Wire CI uses
+the retained rows offline.
 
 ```sh
 uv sync --project conformance/oscillators --locked
+uv sync --project packages/python --locked
 julia --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
 uv run --project conformance/oscillators --locked --offline python -m unittest discover -s conformance/oscillators/p10 -v
 uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/strict.py artifacts/p10-strict
 JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode conformance/oscillators/p10/strict.jl artifacts/p10-strict/inputs.json artifacts/p10-strict spec/oscillators/equation-probes.json
+uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /path/to/p09-study.zip --report artifacts/p10-strict/p09-archive.json
+uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/test_strict.py --report artifacts/p10-strict/study-observations.json
 uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/compare.py artifacts/p10-strict /path/to/p09-study.zip
 python conformance/oscillators/p10/inventory.py artifacts/p10-strict
 ```

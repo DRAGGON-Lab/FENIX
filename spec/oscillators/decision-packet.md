@@ -47,8 +47,11 @@ pin Python 3.12.13, uv 0.11.29 and Julia 1.10.13 on Ubuntu 24.04.
 
 Independent review should verify exact source and raw byte fingerprints, check
 the numerical evidence and discuss the proposed thresholds before PI
-ratification. In particular, the asymmetric Jacobian report supplies independent
-reference estimates and measured discrepancies. A future native Jacobian
-acceptance threshold still requires a PI decision. Track implementation,
+ratification. Include the proposed entrywise Jacobian bound in the same PI
+decision as the bounded wire and identity contracts, catalog expectations,
+and trajectory, cycle and conservation criteria. The candidate artifact
+records measured errors and the highest error-to-bound ratio for each
+backend and probe. The rejection artifact records observed diagnostics
+separately from pending native expectations. Track implementation,
 independent native conformance and human acceptance separately on
 [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).

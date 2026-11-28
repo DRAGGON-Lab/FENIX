@@ -4,10 +4,19 @@ The [index](catalog.json) covers the 19 areas in the [wire review matrix](../wir
 The input path is relative to this directory and the SHA-256 identifies the
 raw file, including malformed UTF-8, escaped duplicate members and numeric
 token spellings. Entries name companions, source documents or predecessors
-where relevant. A root JSON Pointer is the empty string. The diagnostic
-categories are draft expectations from the applicable P01/P08 baseline or
-the referenced P10 rule. Structural and installed legacy checks have their
-own reports and reader-specific diagnostic paths.
+where relevant. A root JSON Pointer is the empty string. The catalog records proposed native expectations and identifies the two
+installed legacy witnesses by runtime and profile.
+
+The `proposed-p10-rejection-evidence` CI artifact covers all 39 rejection
+witnesses. Each entry gives the checker, observed outcome, and any emitted
+category or schema keyword and verified instance pointer. Null fields indicate
+unobserved values. Native diagnostic proposals remain pending. The independent
+P01 reader verifies exact category and pointer pairs for raw-input witnesses.
+Draft 7 branch errors report the schema's actual locations. For example,
+the Boolean-number witness produces `oneOf` at `/content/parameters`, a
+broader location than the proposed P10 pointer. The strict-study controls
+record failure conditions and study coordinates. Installed legacy observations
+retain runtime, profile, category and path from the installed reader receipts.
 
 The bounded checks execute structure, raw P01 decoding, population tokens,
 binary64 result links, exact source correspondence, independent P09 samples,

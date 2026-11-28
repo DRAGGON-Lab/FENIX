@@ -5,6 +5,7 @@ import csv
 import gzip
 import hashlib
 import io
+import json
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -35,22 +36,46 @@ def sample_rows(trace):
     return header + b"".join(selected)
 
 
+def fingerprint(raw):
+    return {"sha256": sha256(raw), "bytes": len(raw)}
+
+
 def compare_archive(archive, catalog):
+    archive_raw = archive.read_bytes()
+    archive_fingerprint = fingerprint(archive_raw)
     require(
-        sha256(archive.read_bytes()) == catalog["source_artifact_sha256"],
+        archive_fingerprint["sha256"] == catalog["source_artifact_sha256"],
         "published archive fingerprint mismatch",
     )
-    with ZipFile(archive) as published:
+    traces = {}
+    with ZipFile(io.BytesIO(archive_raw)) as published:
         for case in catalog["cases"]:
-            trace = published.read("independent-rk4/" + case["trace_file"])
+            member = "independent-rk4/" + case["trace_file"]
+            trace = published.read(member)
+            retained = (REFERENCES / case["sample_file"]).read_bytes()
             require(
                 sha256(trace) == case["trace_sha256"],
                 f"{case['template']}: published trace fingerprint mismatch",
             )
             require(
-                sample_rows(trace) == (REFERENCES / case["sample_file"]).read_bytes(),
+                sample_rows(trace) == retained,
                 f"{case['template']}: retained rows differ from the published archive",
             )
+
+            traces[case["template"]] = {
+                "trace": {"member": member, **fingerprint(trace)},
+                "retained_sample": {
+                    "file": case["sample_file"],
+                    **fingerprint(retained),
+                },
+            }
+    return {"archive": archive_fingerprint, "traces": traces}
+
+
+class StateSampleMismatch(ValueError):
+    def __init__(self, template, mismatches):
+        self.pointers = mismatches
+        super().__init__(f"{template}: projected state values mismatch at {mismatches}")
 
 
 def check_result(template, raw):
@@ -101,28 +126,39 @@ def check(reference, result_raw=None):
         [float(row["# time_s"]) for row in selected] == list(TIMES),
         f"{template}: incomplete or out-of-order reference time grid",
     )
-    for time, actual, row in zip(TIMES, result["state_values"], selected, strict=True):
+    mismatches = []
+    for i, (actual, row) in enumerate(
+        zip(result["state_values"], selected, strict=True)
+    ):
         expected = [float(row[mapping[role]]) for role in result["state_ids"]]
-        require(
-            binary64(actual) == binary64(expected),
-            f"{template}: projected state values mismatch at {time} seconds",
-        )
+        for j, (observed, wanted) in enumerate(zip(actual, expected, strict=True)):
+            if binary64([observed]) != binary64([wanted]):
+                mismatches.append(f"/state_values/{i}/{j}")
+    if mismatches:
+        raise StateSampleMismatch(template, mismatches)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path)
+    parser.add_argument("--report", type=Path)
     args = parser.parse_args()
+    if args.report and not args.archive:
+        parser.error("--report requires --archive")
     catalog = read(REFERENCES / "catalog.json")
     cases = catalog["cases"]
     require(
         [case["template"] for case in cases] == ["single-cell", "three-strain"],
         "expected both template reference records",
     )
+    if args.archive:
+        evidence = compare_archive(args.archive, catalog)
     for reference in cases:
         check(reference)
-    if args.archive:
-        compare_archive(args.archive, catalog)
+    if args.report:
+        with args.report.open("x") as stream:
+            json.dump(evidence, stream, indent=2)
+            stream.write("\n")
     print("PASS: P10 state projections match byte-pinned P09 sample rows")
     if args.archive:
         print("PASS: retained rows match the pinned full P09 archive")

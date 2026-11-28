@@ -161,7 +161,13 @@ function main(input, outdir, probes_path)
         state = Float64.(case["initial_counts"])
         matrix = similar(linear)
         jacobian!(matrix,state,case,linear,sensors,volumes)
-        Dict("case"=>case["id"],"matrix"=>[collect(row) for row in eachrow(matrix)])
+        ids = [role * string(i) for role in ("m", "p") for i in 1:3]
+        if haskey(case, "populations")
+            append!(ids, ["a$j$k" for j in 1:3 for k in 1:3])
+            append!(ids, ["e$k" for k in 1:3])
+        end
+        Dict("case"=>case["id"], "row_state_ids"=>ids, "column_state_ids"=>ids,
+             "matrix"=>[collect(row) for row in eachrow(matrix)])
     end
     report = Dict("julia"=>string(VERSION),"scimlbase"=>string(pkgversion(SciML)),
                   "tsit5"=>string(pkgversion(Tsit)),"rosenbrock"=>string(pkgversion(Rosen)),
