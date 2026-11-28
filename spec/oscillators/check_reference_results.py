@@ -74,6 +74,15 @@ def check(reference, result_raw=None):
     if result_raw is None:
         result_raw = (REFERENCES / f"{template}.result.json").read_bytes()
     result = check_result(template, result_raw)
+    profiles = [
+        read(EXAMPLES / template / f"zero-grid.{language}.manifest.json")["backend"][
+            "profile"
+        ]
+        for language in ("python", "julia")
+    ]
+    require(
+        reference["comparison_profiles"] == profiles, f"{template}: profile mismatch"
+    )
     mapping = reference["reference_state_by_fir_id"]
     require(set(mapping) == set(result["state_ids"]), "state mapping coverage mismatch")
     require(len(set(mapping.values())) == len(mapping), "duplicate reference state")
