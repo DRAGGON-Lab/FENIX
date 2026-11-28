@@ -85,8 +85,35 @@ function audit(folder, template) {
   return { modelBytes, identityBytes, digest };
 }
 
-const reports = {
-  'single-cell': audit('single-cell', 'repressilator.single_cell.v1'),
-  'three-strain': audit('three-strain', 'repressilator.three_strain.v1'),
-};
-process.stdout.write(JSON.stringify(reports) + '\n');
+function auditCatalog() {
+  const directory = join(__dirname, 'catalog');
+  const catalog = JSON.parse(readFileSync(join(directory, 'catalog.json'), 'utf8'));
+  const reports = {};
+  for (const row of catalog.cases.filter(row => row.identity)) {
+    const fir = JSON.parse(readFileSync(join(directory, row.input), 'utf8'));
+    const model = normalize(fir.model);
+    assert.deepEqual(normalize(model), model);
+    const modelBytes = jcs(model);
+    const identityBytes = jcs({
+      domain: 'fenix.fir',
+      canonicalization_version: fir.canonicalization_version,
+      model,
+    });
+    const digest = sha256(identityBytes);
+    assert.equal(modelBytes, readFileSync(join(directory, row.identity.model), 'utf8'));
+    assert.equal(identityBytes, readFileSync(join(directory, row.identity.identity), 'utf8'));
+    assert.equal(digest, row.identity.digest);
+    reports[row.id] = digest;
+  }
+  return reports;
+}
+
+if (process.argv[2] === '--catalog') {
+  process.stdout.write(JSON.stringify(auditCatalog()) + '\n');
+} else {
+  const reports = {
+    'single-cell': audit('single-cell', 'repressilator.single_cell.v1'),
+    'three-strain': audit('three-strain', 'repressilator.three_strain.v1'),
+  };
+  process.stdout.write(JSON.stringify(reports) + '\n');
+}

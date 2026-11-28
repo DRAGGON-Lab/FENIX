@@ -414,8 +414,11 @@ No host-version match or runtime Git/network lookup is required for readback.
 Capture revalidates the exact source pair, compiles and solves once. Readback
 revalidates sources and recompiles, but never solves. Verify all source fields,
 FIR identity/version pair, backend options, grids, counters, dimensions,
-IDs/owners/scopes/units, observable mapping/copies and byte checksums. Reject
-every mismatch without repair. Success records cannot attach arbitrary supplied
+IDs/owners/scopes/units, observable mapping/copies and byte checksums. Compare matching result and
+manifest time-grid entries by binary64 bits. Capture and readback tests must
+cover equivalent negative-zero spellings (`-0` and `-0.0`), one-sided zero-sign
+changes in mapped copies and grids, and unequal finite samples. Initial count
+matching at time zero remains numerical. Reject every mismatch without repair. Success records cannot attach arbitrary supplied
 trajectories to digest strings. Mutable input/output buffers must not expose
 mutable state inside an accepted record.
 

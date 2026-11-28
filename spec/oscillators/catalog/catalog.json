@@ -1,0 +1,1399 @@
+{
+  "status": "PROPOSED",
+  "cases": [
+    {
+      "area": "version isolation",
+      "id": "single-cell-design.json",
+      "input": "../examples/single-cell/design.json",
+      "sha256": "28cd554061fe70431ed47d3762de87e0fdad176909fe29342335a52299aceb43",
+      "kind": "bioir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "single-cell-experiment.json",
+      "input": "../examples/single-cell/experiment.json",
+      "sha256": "0b9fbb98ae0e78890ef55d7a58d361292de47bd31047643e19b24a60b572fcf9",
+      "kind": "bioir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "single-cell-fir.json",
+      "input": "../examples/single-cell/fir.json",
+      "sha256": "8f4e255298815804abaeb59b0808acc204ae9175c93a9ad02b1eebd7be5be3d0",
+      "kind": "fir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "single-cell-zero-grid.result.json",
+      "input": "../examples/single-cell/zero-grid.result.json",
+      "sha256": "4f0fff5d93612a1f52ee0c9d76ce2cb5f52015075f61832f94097959e5253bac",
+      "kind": "ode-result",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json",
+        "fir": "../examples/single-cell/fir.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "single-cell-zero-grid.python.manifest.json",
+      "input": "../examples/single-cell/zero-grid.python.manifest.json",
+      "sha256": "82b53d28018ee0af33c707b241ae5f4209346a0505dc6ab679ae61b4bb10a7c9",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json",
+        "fir": "../examples/single-cell/fir.json",
+        "result": "../examples/single-cell/zero-grid.result.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "single-cell-zero-grid.julia.manifest.json",
+      "input": "../examples/single-cell/zero-grid.julia.manifest.json",
+      "sha256": "fda6cf568f91ed5525eb5fd9fb9b254ac1fea16b9add74a2f7b8b5b713902842",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json",
+        "fir": "../examples/single-cell/fir.json",
+        "result": "../examples/single-cell/zero-grid.result.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "single-cell-wrong-version",
+      "input": "inputs/single-cell-version.input",
+      "sha256": "b74e88663604315adaa2ed36c59c9442d9194e188c6cf8db3dab1878d723b413",
+      "kind": "bioir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "dispatch",
+        "category": "UNSUPPORTED_VERSION",
+        "pointer": "/content/schema_version"
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-design.json",
+      "input": "../examples/three-strain/design.json",
+      "sha256": "cd232f645fe821b0c62c82d345cd411c2b56f6f46c6e431aeb49a0233ac4d132",
+      "kind": "bioir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-experiment.json",
+      "input": "../examples/three-strain/experiment.json",
+      "sha256": "b95c616d697a22cee6d3b360e6e7cc6f7f40badd526b665f63bd1dc2feec172a",
+      "kind": "bioir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-fir.json",
+      "input": "../examples/three-strain/fir.json",
+      "sha256": "c72f6bf0f40c70b64c7e98243fb34d976a03706ff1399247140b3b7102f0145f",
+      "kind": "fir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-zero-grid.result.json",
+      "input": "../examples/three-strain/zero-grid.result.json",
+      "sha256": "6fb345a6719f288f60d11d744b14099b289e916e24e37bc3e3d7d684a8ea1d47",
+      "kind": "ode-result",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json",
+        "fir": "../examples/three-strain/fir.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-zero-grid.python.manifest.json",
+      "input": "../examples/three-strain/zero-grid.python.manifest.json",
+      "sha256": "978d2acfdfbc54e8f6215ddf54e4a4d84381491fa4d04c58773dace671f849a4",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json",
+        "fir": "../examples/three-strain/fir.json",
+        "result": "../examples/three-strain/zero-grid.result.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-zero-grid.julia.manifest.json",
+      "input": "../examples/three-strain/zero-grid.julia.manifest.json",
+      "sha256": "97a3c030377a2fdf6e0c782dc375b26a877096c7328a63da2890427b6f8d35b4",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json",
+        "fir": "../examples/three-strain/fir.json",
+        "result": "../examples/three-strain/zero-grid.result.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "version isolation",
+      "id": "three-strain-wrong-version",
+      "input": "inputs/three-strain-version.input",
+      "sha256": "93a23665282cde01b6a03ece35839024a9e7d26704a5e38362b7a9a7ced9a79f",
+      "kind": "bioir",
+      "rule": "ADR-P10#scope-alternatives-and-compatibility",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "dispatch",
+        "category": "UNSUPPORTED_VERSION",
+        "pointer": "/content/schema_version"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "unicode-metadata",
+      "input": "inputs/unicode-metadata.input",
+      "sha256": "e929f02b585b9c279a23f09f67ae7899915fe69c6f91d37c344f49b455db9407",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "predecessor": "../examples/single-cell/design.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "raw_input",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "whitespace-and-key-permutation",
+      "input": "inputs/whitespace-and-key-permutation.input",
+      "sha256": "38238026482901b20deba62de3e9f5139f29e7d16861ed30c31f58fd1cca0d73",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "raw_input",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "duplicate-decoded-key",
+      "input": "inputs/duplicate-decoded-key.input",
+      "sha256": "3b3ef21c888e01f78729fa190edeeda4c002ac6c9800a081439a64966844030c",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "DUPLICATE_KEY",
+        "pointer": "/content/kind"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "escaped-duplicate-key",
+      "input": "inputs/escaped-duplicate-key.input",
+      "sha256": "65b13ee2a02f3bea8e7c7461dddd7c091167c9c41e66f74c77e7755736daa5a1",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "DUPLICATE_KEY",
+        "pointer": "/content/kind"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "malformed-utf8",
+      "input": "inputs/malformed-utf8.input",
+      "sha256": "77c85f15287946549d6c92b189bac225ccefb4400071fc3a0aadae267b06c45c",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "INVALID_UNICODE",
+        "pointer": ""
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "unpaired-surrogate",
+      "input": "inputs/unpaired-surrogate.input",
+      "sha256": "75192f03a8b313af78ff95fcddc24309a80b59b25b711515f05cd00f13175a9b",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "INVALID_UNICODE",
+        "pointer": "/metadata/description"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "underflow",
+      "input": "inputs/underflow.input",
+      "sha256": "7f92c333091aeec00ce4f32086df0888ecd56c2daf9112ef845204c802d15cff",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "NUMBER_UNDERFLOW",
+        "pointer": "/content/parameters/0/value"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "overflow",
+      "input": "inputs/overflow.input",
+      "sha256": "1fab1564bc28d8ae501f4671f1bdf5994b581e081f2cc3d3d336b53333019ed5",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "NUMBER_RANGE",
+        "pointer": "/content/parameters/0/value"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "integer-overflow",
+      "input": "inputs/integer-overflow.input",
+      "sha256": "257f7e4a713a865798b9e7f25d1f1f863137485b6f9781ef4462e67b55e96a9d",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "raw_input",
+        "category": "INTEGER_RANGE",
+        "pointer": "/content/parameters/0/value"
+      }
+    },
+    {
+      "area": "raw input",
+      "id": "bool-number",
+      "input": "inputs/bool-number.input",
+      "sha256": "68d03050fc9f9d651ea03545680c71e7d272ee1b7295a985d54bd9a8c75579fc",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "structure",
+        "category": "SCHEMA",
+        "pointer": "/content/parameters/0/value"
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-1",
+      "input": "inputs/population-1.input",
+      "sha256": "f591b0ca0d268cda85d78c9c90f1a2a6c00e260a85f02905623a7c6385cf9323",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "population",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-9007199254740991",
+      "input": "inputs/population-9007199254740991.input",
+      "sha256": "5bbff104236adadabebf747f80b493c28abceef4ee59ba5dd2d95da6febd7ba7",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "population",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-0",
+      "input": "inputs/population-0.input",
+      "sha256": "86fe3375c72a4d96c89a509fd32be4683c18049ec45969425bf6f00cb1bd7082",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "population",
+        "category": "SCHEMA",
+        "pointer": "/content/populations/0/value"
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-negative-1",
+      "input": "inputs/population-negative-1.input",
+      "sha256": "c5da1c094f78c6de6ec949a6481c087e6934bc68cbcfb8dfff587cbfe9e6b13a",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "population",
+        "category": "SCHEMA",
+        "pointer": "/content/populations/0/value"
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-true",
+      "input": "inputs/population-true.input",
+      "sha256": "4bdb5618afbd2135820806b3668c282764ca44c9ff0e047530280b59c1462c54",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "population",
+        "category": "INTEGER_TOKEN",
+        "pointer": "/content/populations/0/value"
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-1-5",
+      "input": "inputs/population-1-5.input",
+      "sha256": "3bf0d60ccb7b77efd4cf304a58a9901fdfccbeae25801618a4737d58cf851ad9",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "population",
+        "category": "INTEGER_TOKEN",
+        "pointer": "/content/populations/0/value"
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-9007199254740992",
+      "input": "inputs/population-9007199254740992.input",
+      "sha256": "cbd7e6380a1744c3855cf13275f48e3608aa7e7ab66b5a9adb5aca943d26718b",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "population",
+        "category": "INTEGER_RANGE",
+        "pointer": "/content/populations/0/value"
+      }
+    },
+    {
+      "area": "population tokens",
+      "id": "population-exponent",
+      "input": "inputs/population-exponent.input",
+      "sha256": "3aaaa39341c2564b9d37f9b812e7205e4a02933c497f74d7c0932f917e585d94",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "population",
+        "category": "INTEGER_TOKEN",
+        "pointer": "/content/populations/0/value"
+      }
+    },
+    {
+      "area": "source identity",
+      "id": "incremented-revision",
+      "input": "inputs/incremented-revision.input",
+      "sha256": "868932f61892a9a20d0e77b6f9cdd94739f99b644b859492b040d9829cc23c16",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "predecessor": "../examples/single-cell/design.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "predecessor",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "source identity",
+      "id": "stale-digest",
+      "input": "inputs/stale-digest.input",
+      "sha256": "2c7ff8ac5bbe51e77196fccf75be509164560338ea4b020c6344878e28f5ce10",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "predecessor": "../examples/single-cell/design.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "source_identity",
+        "category": "SOURCE_DIGEST",
+        "pointer": "/digest"
+      }
+    },
+    {
+      "area": "source identity",
+      "id": "same-revision-edit",
+      "input": "inputs/same-revision-edit.input",
+      "sha256": "86847f9a9251fac9c006b6f4a7208392f82406c1be5defc23798e998c5e19a65",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "predecessor": "../examples/single-cell/design.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "source_identity",
+        "category": "REVISION",
+        "pointer": "/content/revision"
+      }
+    },
+    {
+      "area": "source identity",
+      "id": "wrong-exact-design",
+      "input": "inputs/wrong-exact-design.input",
+      "sha256": "d334dc74c8799736a824e6575840457a6735bd7cec8be8544ed8cb387a09c6c0",
+      "kind": "bioir",
+      "rule": "ADR-P10#source-documents-and-raw-input + ADR-P01#parsing-and-unsupported-input",
+      "companions": {
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "source_identity",
+        "category": "DESIGN_LINK",
+        "pointer": "/content/design"
+      }
+    },
+    {
+      "area": "owner/species/port namespaces",
+      "id": "duplicate-local-port",
+      "input": "inputs/duplicate-local-port.input",
+      "sha256": "727b014a8a8eacff5a433d0361d1e5e8005f44464975fd1a3027e41734c7686a",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "binding",
+        "category": "DUPLICATE_ID",
+        "pointer": "/content/owners/0/species/0/ports"
+      }
+    },
+    {
+      "area": "owner/species/port namespaces",
+      "id": "duplicate-local-port-positive",
+      "input": "../examples/three-strain/design.json",
+      "sha256": "cd232f645fe821b0c62c82d345cd411c2b56f6f46c6e431aeb49a0233ac4d132",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "gates and sensing",
+      "id": "wrong-gate-sensor",
+      "input": "inputs/wrong-gate-sensor.input",
+      "sha256": "69a1f787afc59c37ad5abd3100a050ecca14cb19c86ec37ab1aa941e2bf2038e",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "binding",
+        "category": "BINDINGS",
+        "pointer": "/content/gates"
+      }
+    },
+    {
+      "area": "gates and sensing",
+      "id": "wrong-gate-sensor-positive",
+      "input": "../examples/three-strain/design.json",
+      "sha256": "cd232f645fe821b0c62c82d345cd411c2b56f6f46c6e431aeb49a0233ac4d132",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "parameter roles",
+      "id": "wrong-parameter-role",
+      "input": "inputs/wrong-parameter-role.input",
+      "sha256": "2513b8080f9754cc39de0df1d6456d9a95da12b1babbc85823ab2a77af0ee6b8",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "binding",
+        "category": "BINDINGS",
+        "pointer": "/content/gates"
+      }
+    },
+    {
+      "area": "parameter roles",
+      "id": "wrong-parameter-role-positive",
+      "input": "../examples/three-strain/design.json",
+      "sha256": "cd232f645fe821b0c62c82d345cd411c2b56f6f46c6e431aeb49a0233ac4d132",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "catalytic production",
+      "id": "transcript-consumption",
+      "input": "inputs/transcript-consumption.input",
+      "sha256": "9e1ddc349902808f07870e935d631a4d2a0b866385ab200e71fad7a40c506f66",
+      "kind": "fir",
+      "rule": "ADR-P10#finite-typed-mathematical-templates",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "structure",
+        "category": "SCHEMA",
+        "pointer": "/model/reactions"
+      }
+    },
+    {
+      "area": "catalytic production",
+      "id": "transcript-consumption-positive",
+      "input": "../examples/three-strain/fir.json",
+      "sha256": "c72f6bf0f40c70b64c7e98243fb34d976a03706ff1399247140b3b7102f0145f",
+      "kind": "fir",
+      "rule": "ADR-P10#finite-typed-mathematical-templates",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "transport",
+      "id": "wrong-signal-target",
+      "input": "inputs/wrong-signal-target.input",
+      "sha256": "909c61a53626d8b694eefcd99f3f54c22955f586c34de4b60a592acd834203dd",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "binding",
+        "category": "BINDINGS",
+        "pointer": "/content/transport"
+      }
+    },
+    {
+      "area": "transport",
+      "id": "wrong-signal-target-positive",
+      "input": "../examples/three-strain/design.json",
+      "sha256": "cd232f645fe821b0c62c82d345cd411c2b56f6f46c6e431aeb49a0233ac4d132",
+      "kind": "bioir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "FIR templates",
+      "id": "omitted-reaction",
+      "input": "inputs/omitted-reaction.input",
+      "sha256": "d3951d03138bc76beff28df38961bfa064c78f7f4f692e745634609fee8b0a95",
+      "kind": "fir",
+      "rule": "ADR-P10#finite-typed-mathematical-templates",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "structure",
+        "category": "SCHEMA",
+        "pointer": "/model/reactions"
+      }
+    },
+    {
+      "area": "FIR templates",
+      "id": "omitted-reaction-positive",
+      "input": "../examples/three-strain/fir.json",
+      "sha256": "c72f6bf0f40c70b64c7e98243fb34d976a03706ff1399247140b3b7102f0145f",
+      "kind": "fir",
+      "rule": "ADR-P10#finite-typed-mathematical-templates",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "scientific identity",
+      "id": "single-cell-canonical",
+      "input": "../examples/single-cell/fir.json",
+      "sha256": "8f4e255298815804abaeb59b0808acc204ae9175c93a9ad02b1eebd7be5be3d0",
+      "kind": "fir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "identity",
+        "category": null,
+        "pointer": null
+      },
+      "identity": {
+        "model": "expected/single-cell.model.jcs",
+        "identity": "expected/single-cell.identity.jcs",
+        "digest": "eb856e7b533c03b28fe422c3929a9c3ba5c67a6ed7b12472bad0b41fc4a3981e"
+      }
+    },
+    {
+      "area": "scientific identity",
+      "id": "single-cell-permuted",
+      "input": "inputs/single-cell-permuted.input",
+      "sha256": "07b96ae95c36f98b21387b86a5b0cc575b666a9c31f821ede3d303ee0e9a771b",
+      "kind": "fir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "identity",
+        "category": null,
+        "pointer": null
+      },
+      "identity": {
+        "model": "expected/single-cell.model.jcs",
+        "identity": "expected/single-cell.identity.jcs",
+        "digest": "eb856e7b533c03b28fe422c3929a9c3ba5c67a6ed7b12472bad0b41fc4a3981e"
+      }
+    },
+    {
+      "area": "scientific identity",
+      "id": "three-strain-canonical",
+      "input": "../examples/three-strain/fir.json",
+      "sha256": "c72f6bf0f40c70b64c7e98243fb34d976a03706ff1399247140b3b7102f0145f",
+      "kind": "fir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "identity",
+        "category": null,
+        "pointer": null
+      },
+      "identity": {
+        "model": "expected/three-strain.model.jcs",
+        "identity": "expected/three-strain.identity.jcs",
+        "digest": "5a00c70bc0ccff542f6c78fa14e5529aa2c82fc27225b3a3fb8441001f854bb3"
+      }
+    },
+    {
+      "area": "scientific identity",
+      "id": "three-strain-permuted",
+      "input": "inputs/three-strain-permuted.input",
+      "sha256": "c310148ed63a54b4f99961efb902d9122fa81957f15e67a97a9f8e37b4edb863",
+      "kind": "fir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "identity",
+        "category": null,
+        "pointer": null
+      },
+      "identity": {
+        "model": "expected/three-strain.model.jcs",
+        "identity": "expected/three-strain.identity.jcs",
+        "digest": "5a00c70bc0ccff542f6c78fa14e5529aa2c82fc27225b3a3fb8441001f854bb3"
+      }
+    },
+    {
+      "area": "source correspondence",
+      "id": "standalone-rebound",
+      "input": "inputs/standalone-rebound.input",
+      "sha256": "15ed9ea84af1201659a81aed5b9ee364ccdb21db72d88488a7473aebf7bc1cca",
+      "kind": "fir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      },
+      "identity": {
+        "model": "expected/standalone-rebound.model.jcs",
+        "identity": "expected/standalone-rebound.identity.jcs",
+        "digest": "c220e46e3799f973e7fbacb9592f7466564a8e40151e5f5cb9989020c46bc70d"
+      }
+    },
+    {
+      "area": "source correspondence",
+      "id": "wrong-producer-value",
+      "input": "inputs/wrong-producer-value.input",
+      "sha256": "068cb2ab2e6b72351255bbdf91bf0d0e5a77391fc9a15fd46f597f2258a16e65",
+      "kind": "fir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "producer_correspondence",
+        "category": "SOURCE_CORRESPONDENCE",
+        "pointer": "/model/parameters"
+      }
+    },
+    {
+      "area": "source correspondence",
+      "id": "matching-producer",
+      "input": "../examples/three-strain/fir.json",
+      "sha256": "c72f6bf0f40c70b64c7e98243fb34d976a03706ff1399247140b3b7102f0145f",
+      "kind": "fir",
+      "rule": "ADR-P10#resolved-fir-and-exact-producer-correspondence",
+      "companions": {
+        "design": "../examples/three-strain/design.json",
+        "experiment": "../examples/three-strain/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "producer_correspondence",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "multi-state results",
+      "id": "scoped-result",
+      "input": "../examples/three-strain/zero-grid.result.json",
+      "sha256": "6fb345a6719f288f60d11d744b14099b289e916e24e37bc3e3d7d684a8ea1d47",
+      "kind": "ode-result",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "multi-state results",
+      "id": "wrong-result-scope",
+      "input": "inputs/wrong-result-scope.input",
+      "sha256": "b035b775e30a3be2ed70530534b04f2160cf033a4500a11dead18a11053e954d",
+      "kind": "ode-result",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "structure",
+        "category": "SCHEMA",
+        "pointer": "/state_scopes"
+      }
+    },
+    {
+      "area": "transport numerics",
+      "id": "grid-signed-zero",
+      "input": "../examples/single-cell/zero-grid.python.manifest.json",
+      "sha256": "82b53d28018ee0af33c707b241ae5f4209346a0505dc6ab679ae61b4bb10a7c9",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "result": "../examples/single-cell/zero-grid.result.json",
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "transport",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "transport numerics",
+      "id": "grid-zero-sign",
+      "input": "inputs/grid-zero-sign.input",
+      "sha256": "f69a285ccdf71bb7bebd16800f1bbcf831a4c4c350ba7c3f3c9bcc6262c51bc7",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "result": "../examples/single-cell/zero-grid.result.json",
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "transport",
+        "category": "GRID",
+        "pointer": "/execution/time_grid"
+      }
+    },
+    {
+      "area": "nonlinear backend profiles",
+      "id": "radau",
+      "input": "../examples/single-cell/zero-grid.python.manifest.json",
+      "sha256": "82b53d28018ee0af33c707b241ae5f4209346a0505dc6ab679ae61b4bb10a7c9",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "result": "../examples/single-cell/zero-grid.result.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "nonlinear backend profiles",
+      "id": "radau-wrong-jacobian",
+      "input": "inputs/radau-wrong-jacobian.input",
+      "sha256": "87b3912ed320b69452611d6ae0ea1a4a56a2a3f00b03153f87b6f44db92738e8",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "structure",
+        "category": "SCHEMA",
+        "pointer": "/backend/solver/options/jacobian"
+      }
+    },
+    {
+      "area": "nonlinear backend profiles",
+      "id": "rodas5p",
+      "input": "../examples/single-cell/zero-grid.julia.manifest.json",
+      "sha256": "fda6cf568f91ed5525eb5fd9fb9b254ac1fea16b9add74a2f7b8b5b713902842",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "result": "../examples/single-cell/zero-grid.result.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "structure",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "nonlinear backend profiles",
+      "id": "rodas5p-wrong-jacobian",
+      "input": "inputs/rodas5p-wrong-jacobian.input",
+      "sha256": "0bdb1803781448c64de3b191745de843a3162f68e9f4028fe53c3d2e17f0ca73",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "structure",
+        "category": "SCHEMA",
+        "pointer": "/backend/solver/options/jacobian"
+      }
+    },
+    {
+      "area": "capture/readback",
+      "id": "zero-reference-readback",
+      "input": "../examples/single-cell/zero-grid.python.manifest.json",
+      "sha256": "82b53d28018ee0af33c707b241ae5f4209346a0505dc6ab679ae61b4bb10a7c9",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "result": "../examples/single-cell/zero-grid.result.json",
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "transport",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "capture/readback",
+      "id": "wrong-result-checksum",
+      "input": "inputs/wrong-result-checksum.input",
+      "sha256": "8a1e40a85795c5f9778aab99fa19f6f5058f4863a66db2bc000846dcd9853098",
+      "kind": "run-manifest",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "result": "../examples/single-cell/zero-grid.result.json",
+        "design": "../examples/single-cell/design.json",
+        "experiment": "../examples/single-cell/experiment.json"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "transport",
+        "category": "RESULT_CHECKSUM",
+        "pointer": "/output/sha256"
+      }
+    },
+    {
+      "area": "trust limits",
+      "id": "single-cell-reference-samples",
+      "input": "../examples/positive-time/single-cell.result.json",
+      "sha256": "aa9c958b0054e40c5e5e99071828910810c46da73a202b750cfe65a70a09bc34",
+      "kind": "ode-result",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "manifest": "../examples/positive-time/single-cell.python.illustration.json",
+        "reference": "../examples/positive-time/single-cell.rk4-samples.csv"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "independent_reference",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "trust limits",
+      "id": "single-cell-rehashed-sample",
+      "input": "inputs/single-cell-rehashed-sample.input",
+      "sha256": "ee857ea89f24895bdb57fb3f9dd517558176e82846fdda118114d715605a20a8",
+      "kind": "ode-result",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "manifest": "inputs/single-cell-rehashed-manifest.input",
+        "reference": "../examples/positive-time/single-cell.rk4-samples.csv"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "independent_reference",
+        "category": "REFERENCE_SAMPLE",
+        "pointer": "/state_values/0/3"
+      },
+      "internal_consistency": "accept"
+    },
+    {
+      "area": "trust limits",
+      "id": "three-strain-reference-samples",
+      "input": "../examples/positive-time/three-strain.result.json",
+      "sha256": "e301a8dff7d4b922c3c7af2554365977dd2a85da8d8f99ce9ddfae99ef32b0a1",
+      "kind": "ode-result",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "manifest": "../examples/positive-time/three-strain.python.illustration.json",
+        "reference": "../examples/positive-time/three-strain.rk4-samples.csv"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "independent_reference",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "trust limits",
+      "id": "three-strain-rehashed-sample",
+      "input": "inputs/three-strain-rehashed-sample.input",
+      "sha256": "6b6b64398b4a8c5c849263f219038d35a466b1064a4135a4ca69b20f4fe87ae3",
+      "kind": "ode-result",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {
+        "manifest": "inputs/three-strain-rehashed-manifest.input",
+        "reference": "../examples/positive-time/three-strain.rk4-samples.csv"
+      },
+      "expected": {
+        "outcome": "reject",
+        "stage": "independent_reference",
+        "category": "REFERENCE_SAMPLE",
+        "pointer": "/state_values/0/2"
+      },
+      "internal_consistency": "accept"
+    },
+    {
+      "area": "execution domains",
+      "id": "strict-positive",
+      "input": "inputs/strict-positive.input",
+      "sha256": "f9f94fef548b79c61f4403ada50de5cfc2fc4cf0feeabbba3c1b7ed911317986",
+      "kind": "study-control",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "study",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "execution domains",
+      "id": "strict-budget",
+      "input": "inputs/strict-budget.input",
+      "sha256": "637a896daedd82b242914d4d8e135dc08dc420da069957eb87f26cbef51cdf03",
+      "kind": "study-control",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "study",
+        "category": "RHS_BUDGET",
+        "pointer": "/max_nfev"
+      }
+    },
+    {
+      "area": "execution domains",
+      "id": "strict-stage",
+      "input": "inputs/strict-stage.input",
+      "sha256": "6be9cf163d2a76b1be9df462b910c6bbdfba8d68f377faf2c360add215ed1cad",
+      "kind": "study-control",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "study",
+        "category": "NEGATIVE_SENSOR_STAGE",
+        "pointer": "/stage"
+      }
+    },
+    {
+      "area": "execution domains",
+      "id": "strict-sample",
+      "input": "inputs/strict-sample.input",
+      "sha256": "8b882c56aa7af22735f0c2d960b15067bd3c304f0f7a75092675e9b0d0b0bef9",
+      "kind": "study-control",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "study",
+        "category": "NEGATIVE_RETURNED_COUNT",
+        "pointer": "/state_values"
+      }
+    },
+    {
+      "area": "execution domains",
+      "id": "strict-grid",
+      "input": "inputs/strict-grid.input",
+      "sha256": "04b9ad1ffe642c74787782aec906f3cb3b9f25a579a61e13dab3a17f8218ffe8",
+      "kind": "study-control",
+      "rule": "ADR-P10#execution-results-and-verified-readback",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "study",
+        "category": "REQUESTED_GRID",
+        "pointer": "/times"
+      }
+    },
+    {
+      "area": "regression and installation",
+      "id": "installed-python",
+      "input": "../examples/single-cell/design.json",
+      "sha256": "28cd554061fe70431ed47d3762de87e0fdad176909fe29342335a52299aceb43",
+      "kind": "bioir",
+      "rule": "ADR-P10#evidence-gates-and-review-decisions",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "installed_legacy",
+        "category": "SCHEMA",
+        "pointer": "/metadata/status"
+      },
+      "runtime": "Python",
+      "profile": "M0"
+    },
+    {
+      "area": "regression and installation",
+      "id": "installed-julia",
+      "input": "../examples/three-strain/design.json",
+      "sha256": "cd232f645fe821b0c62c82d345cd411c2b56f6f46c6e431aeb49a0233ac4d132",
+      "kind": "bioir",
+      "rule": "ADR-P10#evidence-gates-and-review-decisions",
+      "companions": {},
+      "expected": {
+        "outcome": "reject",
+        "stage": "installed_legacy",
+        "category": "SCHEMA",
+        "pointer": "/content"
+      },
+      "runtime": "Julia",
+      "profile": "P08"
+    },
+    {
+      "area": "source identity",
+      "id": "source-rename-design",
+      "input": "inputs/source-rename-design.input",
+      "sha256": "09fcfc64acea4594ee7875b16aa80f7580789c76c2d170f39dcd68a7ce257cd3",
+      "kind": "bioir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {
+        "predecessor": "../examples/single-cell/design.json"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "predecessor",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "source identity",
+      "id": "source-rename-experiment",
+      "input": "inputs/source-rename-experiment.input",
+      "sha256": "264faeb1cd6d8da3e19342f3acd792e63901c67316bfdf856bd5fe8b3477ed4f",
+      "kind": "bioir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {
+        "predecessor": "../examples/single-cell/experiment.json",
+        "design": "inputs/source-rename-design.input"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "predecessor",
+        "category": null,
+        "pointer": null
+      }
+    },
+    {
+      "area": "scientific identity",
+      "id": "source-rename-fir",
+      "input": "inputs/source-rename-fir.input",
+      "sha256": "96c4bbe847a0128fc0862e3d3a6c5d4b27dc0f6f15519ec513212a128fc187a3",
+      "kind": "fir",
+      "rule": "ADR-P10#normalization-and-mathematical-identity",
+      "companions": {
+        "design": "inputs/source-rename-design.input",
+        "experiment": "inputs/source-rename-experiment.input"
+      },
+      "expected": {
+        "outcome": "accept",
+        "stage": "identity",
+        "category": null,
+        "pointer": null
+      },
+      "identity": {
+        "model": "expected/single-cell.model.jcs",
+        "identity": "expected/single-cell.identity.jcs",
+        "digest": "eb856e7b533c03b28fe422c3929a9c3ba5c67a6ed7b12472bad0b41fc4a3981e"
+      }
+    },
+    {
+      "area": "regression and installation",
+      "id": "installed-python-legacy-positive",
+      "input": "../../bioir/proposals/examples/design.json",
+      "sha256": "54427292a4f78cf9e2b81e2bd423f3464c6bc037f1ec796dc7970b96ef3e9e1f",
+      "kind": "bioir",
+      "rule": "ADR-P10#evidence-gates-and-review-decisions",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "installed_legacy",
+        "category": null,
+        "pointer": null
+      },
+      "runtime": "Python",
+      "profile": "M0"
+    },
+    {
+      "area": "regression and installation",
+      "id": "installed-julia-legacy-positive",
+      "input": "../../community/wire-candidates/threshold-n1/design.json",
+      "sha256": "441a257c216fe35be1f0cfc1eea0a229866b4b7229d6f7d3638e40cfd33fe5d4",
+      "kind": "bioir",
+      "rule": "ADR-P10#evidence-gates-and-review-decisions",
+      "companions": {},
+      "expected": {
+        "outcome": "accept",
+        "stage": "installed_legacy",
+        "category": null,
+        "pointer": null
+      },
+      "runtime": "Julia",
+      "profile": "P08"
+    }
+  ]
+}
