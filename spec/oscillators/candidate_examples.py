@@ -398,7 +398,7 @@ def examples(case):
     )
     result = {
         "kind": "ODEResult",
-        "schema_version": "0.2.0",
+        "schema_version": VERSION,
         "fir_digest": fir_digest,
         "time_unit": "s",
         "times": [0.0],
@@ -434,14 +434,14 @@ def manifests(sources, fir_digest, result_bytes):
             HERE.parent / "results/proposals/examples/zero-only.manifest.json"
         ).read_bytes()
     )
-    source["schema_version"] = "0.2.0"
+    source["schema_version"] = VERSION
     source["sources"] = sources
     source["fir"] = {
         "schema_version": VERSION,
         "canonicalization_version": CANON,
         "digest": fir_digest,
     }
-    source["output"]["schema_version"] = "0.2.0"
+    source["output"]["schema_version"] = VERSION
     source["output"]["sha256"] = hashlib.sha256(result_bytes).hexdigest()
     source["producer"] = {
         "name": "P10-illustrative-not-executed",

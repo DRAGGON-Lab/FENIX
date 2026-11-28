@@ -393,6 +393,7 @@ def main():
         *sorted((HERE / "schemas").glob("*.json")),
         *sorted((HERE / "examples").glob("*/*.json")),
         *sorted(HERE.glob("*.py")),
+        HERE / "identity_audit.cjs",
     ]
     inputs = [
         HERE.parent / "results/proposals" / name

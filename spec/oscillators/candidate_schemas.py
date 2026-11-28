@@ -383,7 +383,7 @@ def result_schema():
         {k: v for k, v in result.items() if not k.startswith("$") and k != "title"},
     )
     properties = result["properties"]
-    properties["schema_version"] = const("0.2.0")
+    properties["schema_version"] = const(VERSION)
     states = list(state_owners(True))
     properties["state_ids"] = {
         "oneOf": [const(list(state_owners(c))) for c in (False, True)]
@@ -440,11 +440,11 @@ def manifest_schema():
         },
     )
     properties, definitions = result["properties"], result["definitions"]
-    properties["schema_version"] = const("0.2.0")
+    properties["schema_version"] = const(VERSION)
     definitions["source"]["properties"]["schema_version"] = const(VERSION)
     properties["fir"]["properties"]["schema_version"] = const(VERSION)
     properties["fir"]["properties"]["canonicalization_version"] = const(CANON)
-    properties["output"]["properties"]["schema_version"] = const("0.2.0")
+    properties["output"]["properties"]["schema_version"] = const(VERSION)
     python = definitions["pythonScipyODE"]
     python["properties"]["profile"] = const("python-scipy-oscillator-ode/0.1.0")
     solver = python["properties"]["solver"]

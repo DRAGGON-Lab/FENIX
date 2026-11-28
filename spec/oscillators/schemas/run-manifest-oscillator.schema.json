@@ -9,7 +9,7 @@
       "const": "RunManifest"
     },
     "schema_version": {
-      "const": "0.2.0"
+      "const": "0.3.0"
     },
     "status": {
       "const": "success"
@@ -40,7 +40,7 @@
           "const": "0.3.0"
         },
         "canonicalization_version": {
-          "const": "0.2.0"
+          "const": "0.3.0"
         },
         "digest": {
           "type": "string",
@@ -163,7 +163,7 @@
       "type": "object",
       "properties": {
         "schema_version": {
-          "const": "0.2.0"
+          "const": "0.3.0"
         },
         "media_type": {
           "const": "application/json"

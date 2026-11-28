@@ -61,11 +61,16 @@ endpoint and parameter roles, transport directions/signals, geometry/populations
 source-map/value/initial/observable correspondence, normalized example order,
 candidate FIR wrapper hashes, and zero-grid result/manifest consistency. It
 uses the same external Python `rfc8785` serializer as existing Python tooling;
-its hash agreement is not an independent JCS implementation check.
+A separate Node.js calculation compares the exact model and wrapped identity
+bytes with Python `rfc8785` for both templates. It also checks SHA-256 and
+normalization after reversing the six sortable collections. The version tests
+exercise both P10 templates against the M0/P08 structural readers, and exercise
+the P10 structural readers with legacy records and individual version defects.
 
 The CI context `Candidate P10 wire structure (not native conformance)` runs
 reproduction, structural/binding controls and the audit. Its receipt fingerprints
-all four schemas, twelve literal artifacts and review scripts. Existing package,
+all four schemas, twelve literal artifacts and review scripts. Node.js 24 is
+available to the wire tests in CI for the ECMAScript cross-check. Existing package,
 mathematical, reference, installation and numerical jobs remain enabled.
 
 The separate [proposed independent equation audit](../equation-audit.md) evaluates
@@ -88,8 +93,8 @@ token `0.0`, which the proposed raw-token rules reject. The bounded audit is
 not a general raw parser or portable RunRecord loader.
 
 Still required before native implementation: complete literal raw/binding/
-identity/rejection catalogs with expected categories/paths; independent
-Python–Julia/ECMAScript canonical byte/vector checks; acceptance and further
+identity/rejection catalogs with expected categories/paths; expanded independent
+canonical byte/vector checks for the full catalog; acceptance and further
 coverage of the independent equation/reference mapping audit; positive-time numerical
 result examples; agreed native accuracy/oscillation/balance criteria; and human
 PI ratification/fixture acceptance at exact reviewed revisions. Native oscillator

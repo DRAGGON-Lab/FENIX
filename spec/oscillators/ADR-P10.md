@@ -37,33 +37,38 @@ Proposed discriminators:
 |---|---|
 | BioIR Design/Experiment | `schema_version: "0.3.0"` |
 | FIR mathematical model | `schema_version: "0.3.0"` |
-| FIR canonicalization | `canonicalization_version: "0.2.0"` |
+| FIR canonicalization | `canonicalization_version: "0.3.0"` |
 | Single-cell scientific template | `repressilator.single_cell.v1` |
 | Three-strain scientific template | `repressilator.three_strain.v1` |
-| ODEResult/RunManifest | `schema_version: "0.2.0"` |
+| ODEResult/RunManifest | `schema_version: "0.3.0"` |
 | Python execution backend | `python-scipy-oscillator-ode/0.1.0` |
 | Julia execution backend | `julia-sciml-oscillator-ode/0.1.0` |
 
-These numbers are proposals for bounded wire contracts, not published package
-versions or a resolution of P06 governance. Version 0.3.0 avoids claiming that
-P08's proposed community 0.2.0 format already covers oscillators. A new
-canonicalization version explicitly scopes the extension beyond P03's M0-only
-approval, although its six collection-ordering rules are reused. The PI may
-choose different numbers before schema/vector freeze; changing them then changes
-candidate identities and requires renewed review.
+These identifiers describe the proposed wire contracts. P08 uses `0.2.0`
+for the two-strain sender–receiver records and three-collection FIR
+normalization. P10 uses `0.3.0` for the oscillator records and six-collection
+normalization. Changing either identity-bearing version changes the candidate
+FIR digest and requires renewed review.
 
-Alternatives: extending M0 in place would reinterpret immutable versioned
-contracts; using P08's sender/receiver template would misrepresent the requested
-three-gate topology. A completely general circuit schema adds unsupported
-binding/execution choices. The proposed finite templates keep the next native
-scope explicit while leaving wider BioIR representation for later contracts.
+Dispatch uses exact identifiers:
 
-Old readers reject these new versions and backend profiles. New readers retain
-the exact old version-specific rules. There is no implicit migration, repair,
-profile fallback or reinterpretation of an old source/FIR/result. Original M0
-source/model identities, package installations and every M0/M1 scientific gate
-remain unchanged. Migrated content, if separately specified later, is a new
-revision and cannot silently retarget an Experiment.
+| Input | Required dispatch keys for P10 |
+|---|---|
+| Design | `content.kind`, `content.schema_version` and the exact `content.template` |
+| Experiment | `content.kind`, `content.schema_version` and the template of the exact referenced Design |
+| FIR | `canonicalization_version`, `model.schema_version` and the exact `model.template` |
+| ODEResult | `kind` and `schema_version`, checked against the exact supplied FIR template and canonical state IDs |
+| RunManifest | `kind`, `schema_version` and exact `backend.profile`, checked against both source schema versions, both FIR version fields and the output schema version |
+
+For compound readback, resolve the Experiment against the exact supplied Design
+and require the Design template to match the recompiled FIR template. The
+ODEResult uses its FIR digest and ordered state IDs to bind to the verified FIR. For a RunManifest, the profile selects its closed backend schema and the
+FIR reference binds the run to that same verified model. Reject an unknown or
+mismatched version, template or backend before applying a normalizer or using
+those records. Existing M0 and P08 readers reject P10 records, and a reader
+supporting all three applies the exact contract for each version and template.
+Any future migration requires a separately specified source revision and an
+explicit retargeting of its Experiment.
 
 ## Source documents and raw input
 
@@ -338,7 +343,7 @@ P01's source integer-token rule. Semantic population/Hill constraints are checke
 on represented values; a rounded population outside the safe-integer domain
 is still rejected. Producer-source agreement is checked separately.
 
-For proposed canonicalization 0.2.0, sort exactly `states`, `parameters`,
+For proposed canonicalization 0.3.0, sort exactly `states`, `parameters`,
 `reactions`, `observables` by unique `id`; `equations` by unique `state`; and
 `assumptions` by complete string. Use UTF-16 code-unit order. Geometry/population
 objects are JCS objects, not extra sortable declaration arrays. Preserve every
@@ -348,7 +353,7 @@ promised. N is idempotent and does not mutate the validated input.
 Model bytes are `JCS(N(model))`. Identity bytes are JCS of exactly
 
 ```json
-{"domain":"fenix.fir","canonicalization_version":"0.2.0","model":"<the normalized object, not a serialized string>"}
+{"domain":"fenix.fir","canonicalization_version":"0.3.0","model":"<the normalized object, not a serialized string>"}
 ```
 
 The mathematical digest is SHA-256 over those identity bytes. Envelope version,
@@ -391,7 +396,7 @@ finite-difference/reference evidence before native adoption. Existing M0 backend
 profiles retain their exact original derivative options and scope. An old profile
 cannot be used to claim a nonlinear oscillator run.
 
-Proposed ODEResult 0.2.0 retains every P07 result field, adding exactly
+Proposed ODEResult 0.3.0 retains every P07 result field, adding exactly
 `state_owners`, `state_scopes`, `observable_owners`, `observable_scopes` as required
 parallel arrays. Each agrees exactly with normalized FIR declarations. States
 and observables are sample-major count matrices; direct observables are
@@ -400,7 +405,7 @@ Zero-time samples match initial counts numerically. Empty observables retain
 empty rows and metadata arrays. Medium totals and per-cell counts remain
 distinguishable even when units and numeric values coincide.
 
-Proposed RunManifest 0.2.0 retains P07's exact core field set, with the new source,
+Proposed RunManifest 0.3.0 retains P07's exact core field set, with the new source,
 FIR, result and backend version references. Preserve exact result-byte SHA-256,
 optional trusted exact manifest-byte checksum, original transport bytes,
 observed environment/build IDs/counters/timing, and deterministic no-RNG record.
