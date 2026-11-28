@@ -378,3 +378,19 @@ then Python #32, Julia #33 and independent integration #35 in order through
 focused PRs. EP-05 remains open pending all native/integration requirements;
 this bounded specification/reference approval supplies no native implementation,
 parent, release or biological-validity acceptance.
+
+## Ratified bounded P10 oscillator specification and references — 2026-11-28
+
+The PI directed implementation of the approved P10 ratification and native
+delivery plan for [PR #103](https://github.com/DRAGGON-Lab/FENIX/pull/103),
+reviewed at `6cb66ff9cb4b884706b3ba7fe760b1f198212023` and landed on main
+at `973a50bd7a943d32aa2bf9d52197e7c5b2e42a3e` with the same tree.
+The decision ratifies the two bounded oscillator wire and identity contracts,
+the 81 fixed catalog expectations, and the trajectory, cycle, weighted-inventory
+and Jacobian criteria for native conformance. The
+[ratification record](verification/p10-ratification.md) preserves the decision,
+scope, exact artifact fingerprints and verification results.
+
+The decision authorizes implementation in separate native Python and Julia PRs.
+Installed conformance, integration and explicit PI acceptance of both native
+examples remain open on [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
