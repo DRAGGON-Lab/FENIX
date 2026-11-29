@@ -1,0 +1,39 @@
+name: Native Julia P10 oscillators
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  julia-oscillators:
+    name: Native Julia P10 oscillators and clean archive
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10.13'
+      - name: Exercise an archived package in a separate depot
+        run: |
+          archive=$(mktemp -d)
+          git archive HEAD packages/julia conformance/julia_ode spec/oscillators | tar -x -C "$archive"
+          cd "$archive"
+          export JULIA_DEPOT_PATH="$RUNNER_TEMP/fenix-p10-julia-depot"
+          export JULIA_LOAD_PATH='@:@stdlib'
+          julia --startup-file=no --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
+          export JULIA_PKG_OFFLINE=true
+          julia --startup-file=no --project=conformance/julia_ode -e 'using Fenix; @assert realpath(pathof(Fenix)) == realpath("packages/julia/src/Fenix.jl")'
+          julia --startup-file=no --project=conformance/julia_ode packages/julia/test_native_oscillators/runtests.jl
+          julia --startup-file=no --project=conformance/julia_ode packages/julia/examples/oscillators/single_cell.jl single-cell-export
+          julia --startup-file=no --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl three-strain-export
+          for export in single-cell-export three-strain-export; do
+            for file in design.json experiment.json fir.json result.json manifest.json trajectory.csv; do
+              test -s "$export/$file"
+            done
+          done
+      - name: Verify shipped contracts
+        run: |
+          for schema in bioir fir ode-result run-manifest; do
+            cmp "spec/oscillators/schemas/$schema-oscillator.schema.json" "packages/julia/src/oscillators/schemas/$schema-oscillator.schema.json"
+          done
