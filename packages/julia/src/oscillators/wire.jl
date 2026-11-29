@@ -17,6 +17,9 @@ const CONTRACTS = Dict(name => JSON.parsefile(joinpath(@__DIR__, "schemas",
 _need(ok, category, path) = ok || throw(ValidationError(category, path))
 _pointer(path, key) = BioIR._json_pointer(path, key)
 _sha(value) = bytes2hex(sha256(value))
+# Chunk the UTF-8 bytes through SHA's IO path to avoid large CodeUnits copies
+# for full-horizon result documents.
+_sha(value::String) = bytes2hex(sha256(IOBuffer(value)))
 _bits(a::Float64, b::Float64) = reinterpret(UInt64, a) == reinterpret(UInt64, b)
 _text(raw::String) = raw
 _text(raw::Vector{UInt8}) = String(copy(raw))

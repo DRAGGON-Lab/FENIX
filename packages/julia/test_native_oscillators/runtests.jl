@@ -183,6 +183,8 @@ settings(grid,method="Tsit5";budget=50_000,profile="ode") =
 end
 
 @testset "Portable exact integers and signed zero transport" begin
+    utf8 = repeat("Ω🔬-0.0\r\n",1024)
+    @test O._sha(utf8) == bytes2hex(sha256(Vector{UInt8}(codeunits(utf8))))
     experiment = SINGLE_EXPERIMENT
     record = run_experiment(experiment,settings([-0.0]))
     result,manifest = to_dict(record.result),to_dict(record.manifest)
