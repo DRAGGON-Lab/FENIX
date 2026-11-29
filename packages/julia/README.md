@@ -433,3 +433,7 @@ export `trajectory.csv`, source documents, FIR and its producer map,
 result bytes, and a manifest containing settings and runtime provenance.
 Either script accepts `low-gain` after the output path. The three-strain
 script also accepts `broken-communication`.
+
+The [P10 integration packet](../../docs/verification/p10-native-integration.md)
+links the reproducible installed gate, representative figures, and numerical
+evidence for the bounded models.
