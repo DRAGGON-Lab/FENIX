@@ -38,9 +38,27 @@ The SciML method settings include `maxiters=1_000_000`.
 
 This ratifies the specification and reference obligations. The historical
 proposal and evidence receipts retain their original bytes and status labels.
+The [live specification index](../../spec/README.md) points to this decision
+for current approval status.
 Native implementation, installed reciprocal readback, numerical conformance,
 integration and human acceptance remain outstanding on
 [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
+
+## PI amendment to the SciML iteration budget
+
+The PI explicitly approved researcher-configurable `maxiters` for P10 SciML
+execution. This supersedes the fixed-value interpretation of the earlier
+setting. The default and the accepted numerical-matrix setting are both
+`1_000_000`. A native run accepts positive integers within the backend's native
+iteration range, uses the configured value for its single solve attempt, and
+records it as an exact integer in `backend.solver.options.maxiters`. Reaching
+the limit is an explicit execution failure. The RHS budget remains independent.
+
+Both readers preserve positive exact integer budget tokens, including portable
+records whose budgets exceed the receiving runtime's native execution range.
+This amendment applies to the P10 SciML execution profile. Execution budgets
+are outside mathematical FIR identity. The reviewed specification, schemas,
+references and numerical thresholds retain their recorded fingerprints.
 
 ## SHA-256 evidence
 
