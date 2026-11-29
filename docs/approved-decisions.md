@@ -394,3 +394,12 @@ scope, exact artifact fingerprints and verification results.
 The decision authorizes implementation in separate native Python and Julia PRs.
 Installed conformance, integration and explicit PI acceptance of both native
 examples remain open on [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
+
+## P10 SciML configurable iteration budget
+
+The PI explicitly approved researcher-configurable `maxiters` for the bounded
+P10 SciML profile. The default and accepted numerical-matrix value are
+`1_000_000`. The [ratification amendment](verification/p10-ratification.md#pi-amendment-to-the-sciml-iteration-budget)
+records the native execution range, exact portable manifest field and failure
+behavior. This decision supersedes the fixed-value interpretation and leaves
+the earlier scientific scope and evidence in force. Refs #84.
