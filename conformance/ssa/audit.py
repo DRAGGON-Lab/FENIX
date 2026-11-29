@@ -7,7 +7,7 @@ from decimal import Decimal, localcontext
 from fractions import Fraction
 from math import exp, log, sqrt
 
-from reference import HERE, law
+from reference import HERE, competition_law, law
 
 MASK = (1 << 32) - 1
 
@@ -74,6 +74,13 @@ def cdf_distance(left, right):
         difference -= right[i] if i < len(right) else 0
         maximum = max(maximum, abs(difference))
     return maximum
+
+
+def marginal_pmf(law_rows, column, total):
+    return [
+        sum(row[3] for row in law_rows if row[column] == count)
+        for count in range(total + 1)
+    ]
 
 
 class Audit(unittest.TestCase):
@@ -143,14 +150,18 @@ class Audit(unittest.TestCase):
 
     def test_prespecified_design_and_wrong_laws(self):
         cases = {row["id"]: row for row in load("cases.json")["cases"]}
-        family = 2 * sum(len(case["marginals"]) for case in cases.values())
-        self.assertEqual(family, 22)
+        race = load("competition.json")
+        family = 2 * (
+            sum(len(case["marginals"]) for case in cases.values())
+            + len(race["marginals"]) * len(race["cdf_projections"])
+        )
+        self.assertEqual(family, 38)
         n = 32768
         exact_margin = 0.03 - sqrt(log(2 * family / 0.01) / (2 * n))
         margin = exact_margin - 2e-25
-        self.assertLess(2 * family * exp(-2 * n * margin**2), 6e-9)
-        self.assertLess(2 * family * exp(-2 * n * (margin - 0.005) ** 2), 0.000206)
-        self.assertLess(2 * exp(-2 * n * (0.04 - exact_margin) ** 2), 3e-13)
+        self.assertLess(2 * family * exp(-2 * n * margin**2), 2.2e-8)
+        self.assertLess(2 * family * exp(-2 * n * (margin - 0.005) ** 2), 0.000675)
+        self.assertLess(2 * exp(-2 * n * (0.04 - exact_margin) ** 2), 9e-14)
         with localcontext() as context:
             context.prec = 80
             for name, time in (("birth", 2), ("death", 1), ("addition", 1)):
@@ -172,6 +183,31 @@ class Audit(unittest.TestCase):
                     cdf_distance(expected, law(wrong, Decimal(time))[0]),
                     Decimal("0.04"),
                 )
+
+    def test_competition_detects_wrong_product_allocation(self):
+        case = load("competition.json")
+        equal = case | {"channels": [ch | {"rate": 0.5} for ch in case["channels"]]}
+        with localcontext() as context:
+            context.prec = 80
+            for time in case["marginals"]:
+                expected = competition_law(case, time)
+                wrong = competition_law(equal, time)
+                self.assertGreater(
+                    cdf_distance(
+                        [row[3] for row in expected], [row[3] for row in wrong]
+                    ),
+                    Decimal("0.04"),
+                )
+                for col in (0, 1, 2):
+                    total = case["initial"]["x"]
+                    distance = cdf_distance(
+                        marginal_pmf(expected, col, total),
+                        marginal_pmf(wrong, col, total),
+                    )
+                    if col == 0:
+                        self.assertLess(distance, Decimal("1e-70"))
+                    else:
+                        self.assertGreater(distance, Decimal("0.04"))
 
 
 if __name__ == "__main__":

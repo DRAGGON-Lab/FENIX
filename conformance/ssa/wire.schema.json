@@ -685,6 +685,84 @@
             }
           }
         }
+      },
+      "if": {
+        "properties": {
+          "capabilities": {
+            "properties": {
+              "ode": {
+                "const": false
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reactions": {
+            "items": {
+              "properties": {
+                "deterministic_flux": {
+                  "const": null
+                }
+              }
+            }
+          },
+          "equations": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "reactions": {
+            "items": {
+              "properties": {
+                "deterministic_flux": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "parameter"
+                      ],
+                      "properties": {
+                        "parameter": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "parameter",
+                        "state"
+                      ],
+                      "properties": {
+                        "parameter": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "equations": {
+            "minItems": 1
+          },
+          "interventions": {
+            "maxItems": 0
+          }
+        }
       }
     },
     "fir": {

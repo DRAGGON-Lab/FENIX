@@ -17,6 +17,7 @@ and time is in seconds. Values are mathematical test inputs.
 | Pure death | x=8, sink hazard 0.5x events/s | Bin(8, exp(−0.5t)) | 1, 3 |
 | Immigration–death | x=4, source rate 2 events/s and sink hazard 0.5x events/s | Bin(4, p) + Pois(4(1−p)), p=exp(−0.5t) | 1, 3 |
 | Conversion | x=12 and y=3, x→y hazard 0.75x events/s | x is Bin(12, exp(−0.75t)), y=15−x pathwise | 0.5, 2 |
+| Competing conversion | x=12 and y=z=0, x→y hazard 0.25x and x→z hazard 0.75x events/s | Multinomial over x, y, z with total 12 | 0.5, 2 |
 | Scheduled addition | x=4, sink hazard 0.5x events/s, add 3 at t=1 | Bin(4, exp(−0.5t)) plus Bin(3, exp(−0.5(t−1))) from t=1 onward | 0.5, 1, 2 |
 | Absorption | x=0, sink hazard 0.5x events/s | point mass at zero, zero events | Exact grid 0, 1, 3 |
 
@@ -30,6 +31,21 @@ its variance and distribution change. The scheduled cohort has survival
 probability one at its addition time. For each cohort Bin(n,p), mean and
 variance are np and np(1−p). For Pois(λ), both are λ. Independent sums add
 their means and variances.
+
+For competing conversions with per-molecule hazards a and b, a molecule
+survives in X with probability `p_x = exp(−(a+b)t)`. Integrating the
+cause-specific densities a exp(−(a+b)s) and b exp(−(a+b)s) gives product
+probabilities `p_y = a(1−p_x)/(a+b)` and `p_z = b(1−p_x)/(a+b)`.
+Independent molecules give the joint mass
+`n!/(x!y!z!) p_x^x p_y^y p_z^z` on x+y+z=n. Each count has a binomial
+marginal with mean npᵢ and variance npᵢ(1−pᵢ), and each distinct pair has
+covariance −npᵢpⱼ. Conditional on X=x, Y is binomial with n−x trials
+and probability a/(a+b). The Decimal oracle uses this factorization.
+The BigFloat oracle evaluates the multinomial directly. The
+[joint table](competition-reference.json) pins all 91 count triples at
+each of the [three registered times](competition.json), including zero.
+A wrong 50/50 allocation preserves the survival law while changing
+the Y and Z marginals and the joint law.
 
 Support is bounded by the cohort totals in death, conversion and addition.
 Birth stays at or above 2 and immigration–death stays nonnegative.
@@ -48,11 +64,12 @@ cutoff is 64 arrivals, with omitted mass bounded by
 most 77 independently rounded PMF entries with 45 decimal places fit
 within an absolute CDF allowance η = `1e-25`. The two high-precision
 evaluations also check mass and tail consistency. The omitted tail is
-never renormalized.
+never renormalized. The 91-term competing-conversion table has finite
+support and its printed PMF precision fits within the same allowance.
 
 ## Prespecified native statistical gate
 
-For each of the five stochastic cases, run 32,768 replicates on the full
+For each of the six stochastic cases, run 32,768 replicates on the full
 registered grid with an explicit 10,000 applied-reaction budget per
 replicate. Use a root seed equal to the first 16 bytes of SHA-256 over
 ASCII `fenix.p05.conformance.seed.v1`, a zero byte and the ASCII case ID.
@@ -63,28 +80,34 @@ records, support or conservation violations, or any failed replicate.
 Check the absorbing case exactly with zero budget. Report sample means
 and sample variances with denominator n−1 alongside the analytical values.
 
-Compute the empirical CDF separately for the count x at the 11 primary
-case/time combinations per backend. Count each combination once in the
-family, including correlated times. Evaluate the maximum absolute CDF gap
-at every integer jump in either distribution, using the union of observed
+Compute the empirical CDF for x at the original 11 case/time combinations
+per backend. For competing conversion, require x+y+z=12 on every row.
+At 0.5 and 2 seconds add the x, y and z marginal CDFs and one joint CDF.
+The joint CDF uses the ordinal rank of the count triple in ascending
+lexicographic (x,y) order on the finite support, with z=12−x−y. This
+mapping is injective and fixes the order before simulation. Its distance
+is specific to this order. Include all 19 comparisons per backend in the
+family, including correlated times and projections. Evaluate the maximum
+absolute CDF gap at every integer jump in either distribution, using the union of observed
 counts and retained support plus the omitted-tail allowance. Use the
 Dvoretzky–Kiefer–Wolfowitz bound with a Bonferroni allocation across
-K=22 comparisons and family α=0.01. At n=32,768,
-`ε = sqrt(log(2K/α)/(2n)) = 0.0113142149…`.
+K=38 comparisons and family α=0.01. At n=32,768,
+`ε = sqrt(log(2K/α)/(2n)) = 0.01167694596…`.
 Require `Dₙ + ε + η <= 0.03` for every comparison. This is an affirmative
 equivalence criterion limiting the probability difference at any integer
 count threshold to three percentage points. A nonsignificant difference
 alone supplies no pass. [Massart's sharp DKW constant](https://doi.org/10.1214/aop/1176990746)
 
 Under the independent-replicate design assumption, the union bound puts
-CDF-test false failure below `6e-9` when every true CDF equals its reference and
-below `0.000206` when all true distances are at most 0.005. For any marginal
+CDF-test false failure below `2.2e-8` when every true CDF equals its reference and
+below `0.000675` when all true distances are at most 0.005. For any registered CDF
 with true distance at least 0.04, the probability that it passes is below
-`3e-13`. These are sampling-design bounds. A fixed-seed CI repeat runs the
+`9e-14`. These are sampling-design bounds. A fixed-seed CI repeat runs the
 same prescribed sample. The audit checks that a 10% birth-rate or death-rate
 increase and sampling before the addition at equality each yield CDF
-distances above 0.04 at a registered time. Retain any failing report and
-diagnose it. A genuine infrastructure retry uses the identical revision
+distances above 0.04 at a registered time. It also checks an incorrect
+50/50 product split at both competing-conversion times. Retain and
+diagnose any failing report. A genuine infrastructure retry uses the identical revision
 and settings, with its reason recorded. No seed shopping, sample
 replacement or post-hoc margin changes.
 
@@ -111,7 +134,12 @@ a committed Design and Experiment, a dual FIR, a successful zero-only result
 and a preflight failure. The example links the
 [exact result bytes](wire-result.json) and [exact FIR identity bytes](wire-example.jcs)
 with SHA-256. Python's RFC 8785 implementation and a separate ECMAScript
-witness verify the literal. The structural audit exercises seven mutations.
+witness verify the literal. The [SSA-only catalog](ssa-only-identities.json)
+pins identity bytes and SHA-256 for a source FIR with and without a
+scheduled addition. Python and ECMAScript independently reproduce both
+identities. The wire audit rejects omitted or non-null deterministic fields,
+populated equations on SSA-only FIR, an unsupported dual claim on an
+SSA-only model, and dual FIR with a schedule, null flux or empty equations.
 Semantic and raw-token rejection routes remain future native gates.
 
 ## Reproduce

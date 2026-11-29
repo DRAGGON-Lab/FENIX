@@ -114,8 +114,11 @@ replicate uses only its own counter range. Backend domains are
 `python-direct-ssa/0.1.0` and `julia-direct-ssa/0.1.0`.
 
 Replay is scoped to the same recorded backend, build, math library and
-numerical execution configuration. Stream separation establishes disjoint
-counter inputs. Independent sampling is the statistical design assumption.
+numerical execution configuration. Within one derived key domain, replicate
+IDs give disjoint counter inputs. Key derivation maps 128-bit roots and
+backend labels to 64-bit keys. Distinct roots or backend labels can yield
+the same key, so this policy supplies no unconditional cross-seed key or
+stream uniqueness. Independent sampling is the statistical design assumption.
 Cross-language gates compare both against independent references.
 
 ## Versioned source, FIR and records
@@ -145,19 +148,49 @@ multiplicities and signed stoichiometry before binary64 normalization.
 Reject signed zero in exact integer fields. Use the existing version-specific
 validators for all accepted payloads and digests. P08 and P10 remain SSA-ineligible.
 
-Support SSA-only models and an explicit dual-capability variant. In the dual
-variant require no interventions and an explicit deterministic flux for
+The canonical SSA-only FIR has capabilities `{"ode":false,"ssa":true}`,
+an explicit JSON null `deterministic_flux` for every reaction, and an empty
+`equations` array. These fields are required and enter canonical identity.
+Reject omission, a non-null flux, or a nonempty equation array before
+canonicalization. An SSA-only schedule can be empty or contain eligible
+additions. Changing the schedule or the mathematical capability changes
+identity. The [SSA-only identity catalog](../../../conformance/ssa/ssa-only-identities.json)
+pins examples with and without an addition alongside the dual witness.
+
+In the dual-capability variant require `{"ode":true,"ssa":true}`, no interventions and an explicit deterministic flux for
 each reaction with the same validated affine count-space drift. For a
 source the flux object contains its microscopic parameter ID. For a sink
 or conversion the flux object contains that parameter ID and the single
 reactant state ID and denotes their product. Match every channel's flux
 individually, even when opposing discrepancies cancel in the net drift.
 The equation for each state contains its nonzero stoichiometric weights
-paired with the matching reaction IDs in canonical reaction order. Both requests
-refer to the same verified FIR. A runtime must accept the new version and
-declared profile before execution. Existing ODE backends retain their current
-version domains. Changes to solver, seed, RNG stream, replicate count, grid
-or budget never change mathematical identity.
+paired with the matching reaction IDs in canonical reaction order.
+When both profiles are available they consume the same verified FIR digest.
+Changes to solver, seed, RNG stream, replicate count, grid or budget never
+change mathematical identity.
+
+### Mathematical capability and installed support
+
+The dual flag asserts mathematical eligibility only. Every P05 ODE request
+fails as unsupported until a reviewed backend explicitly registers support
+for P05 FIR 0.4.0. Existing ODE profiles continue to accept their current
+versions. Do not down-convert a dual FIR or substitute another FIR to obtain
+ODE execution.
+
+The smallest bridge is one separately reviewed native ODE profile over the
+same validated dual FIR. Reuse an existing solver and scoped validation
+infrastructure. Build the affine RHS from the verified channel fluxes and
+equations, use a versioned profile and source-linked ODE result and manifest
+that bind the original P05 digest, and test against an independent affine
+solution. One bridge on either runtime is enough to demonstrate same-FIR
+ODE/SSA execution there. The other runtime would need its own reviewed
+profile to claim the same support.
+
+Recommend a separate child issue of EP-06 (#8) for the initial dual-profile
+ODE bridge. Its prerequisites are ratified #36 and the P05 FIR validation
+and SSA path from #37 or #38 in the chosen runtime. The bridge gates the
+dual-execution claim and its same-FIR test. It need not block #37, #38 or
+the SSA-only distributional and replay gates in #39 and #40.
 
 Propose distinct `SSAExecutionSpec`, `SSAResult`, and `SSARunManifest`
 contracts at version `0.1.0`. Use closed success and failure variants.

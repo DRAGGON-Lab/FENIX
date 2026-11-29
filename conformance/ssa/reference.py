@@ -89,6 +89,50 @@ def evaluate(cases, precision):
         return rows
 
 
+def competition_law(case, time):
+    """Factor the joint law into survival and conditional product allocation."""
+    n = case["initial"]["x"]
+    rate_y, rate_z = (Decimal(channel["rate"]) for channel in case["channels"])
+    total_rate = rate_y + rate_z
+    survival = (-total_rate * Decimal(time)).exp()
+    to_y = rate_y / total_rate
+    survivors = binomial(n, survival)
+    return [
+        (x, y, n - x - y, mass * allocation)
+        for x, mass in enumerate(survivors)
+        for y, allocation in enumerate(binomial(n - x, to_y))
+    ]
+
+
+def competition_reference(case, precision):
+    with localcontext() as context:
+        context.prec = precision
+        rows = []
+        for time in case["observation_times"]:
+            law = competition_law(case, time)
+            if abs(1 - sum(p for _, _, _, p in law)) > Decimal("1e-70"):
+                raise ValueError("competing conversion mass differs from one")
+            marginals = []
+            for col, state in enumerate(("x", "y", "z")):
+                mean = sum(row[col] * row[3] for row in law)
+                variance = sum((row[col] - mean) ** 2 * row[3] for row in law)
+                marginals.append(
+                    {
+                        "state": state,
+                        "mean": format(mean, ".45f"),
+                        "variance": format(variance, ".45f"),
+                    }
+                )
+            rows.append(
+                {
+                    "time": time,
+                    "moments": marginals,
+                    "joint": [[x, y, z, format(p, ".45f")] for x, y, z, p in law],
+                }
+            )
+        return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -106,6 +150,14 @@ def main():
     elif high != json.loads((HERE / "marginals.json").read_text(encoding="utf-8")):
         raise SystemExit("FAIL: pinned expectations differ")
     print(f"PASS: {len(high)} analytic rows at 80 and 160 digits")
+    case = json.loads((HERE / "competition.json").read_text(encoding="utf-8"))
+    expected = json.loads(
+        (HERE / "competition-reference.json").read_text(encoding="utf-8")
+    )
+    for precision in (80, 160):
+        if competition_reference(case, precision) != expected:
+            raise SystemExit("FAIL: pinned competing-conversion reference differs")
+    print(f"PASS: {len(expected)} competing-conversion grids at 80 and 160 digits")
 
 
 if __name__ == "__main__":

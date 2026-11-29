@@ -77,3 +77,37 @@ end
         end
     end
 end
+
+@testset "Independent P05 competing conversion" begin
+    case = JSON.parsefile(joinpath(HERE, "competition.json"))
+    expected = JSON.parsefile(joinpath(HERE, "competition-reference.json"))
+    @test [row["time"] for row in expected] == case["observation_times"]
+    for precision in (512, 1024)
+        setprecision(BigFloat, precision) do
+            n = case["initial"]["x"]
+            a, b = (BigFloat(channel["rate"]) for channel in case["channels"])
+            tau = parse(BigFloat, "1e-44")
+            for row in expected
+                elapsed = (a + b) * BigFloat(row["time"])
+                q = exp(-elapsed)
+                left = -expm1(-elapsed)
+                probabilities = (q, left * a / (a + b), left * b / (a + b))
+                triples = [(x, y, n - x - y) for x in 0:n for y in 0:n-x]
+                @test [Tuple(entry[1:3]) for entry in row["joint"]] == triples
+                total_mass = BigFloat(0)
+                for (entry, triple) in zip(row["joint"], triples)
+                    coefficient = factorial(big(n)) ÷ prod(factorial(big(k)) for k in triple)
+                    mass = coefficient * prod(p^k for (p, k) in zip(probabilities, triple))
+                    @test abs(mass - parse(BigFloat, entry[4])) <= tau
+                    total_mass += mass
+                end
+                @test abs(total_mass - 1) <= tau
+                @test [entry["state"] for entry in row["moments"]] == ["x", "y", "z"]
+                for (p, entry) in zip(probabilities, row["moments"])
+                    @test abs(n*p - parse(BigFloat, entry["mean"])) <= tau
+                    @test abs(n*p*(1-p) - parse(BigFloat, entry["variance"])) <= tau
+                end
+            end
+        end
+    end
+end

@@ -28,4 +28,10 @@ for (const document of [records.design, records.experiment]) {
   assert.equal(sha(canonical(document.content)), document.digest);
 }
 assert.equal(sha(read('wire-result.json')), records.manifest.result_sha256);
+for (const entry of JSON.parse(read('ssa-only-identities.json'))) {
+  const actual = read(entry.id + '.jcs');
+  assert.equal(canonical(entry.identity), actual.toString('utf8'));
+  assert.equal(sha(actual), entry.sha256);
+  assert.equal(actual.length, entry.bytes);
+}
 console.log('PASS: ECMAScript reproduces the P05 literal identity and record digests');

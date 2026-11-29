@@ -61,6 +61,55 @@ class WireExamples(unittest.TestCase):
         changed["model"]["parameters"][0]["value"] = 3
         self.assertNotEqual(digest(rfc8785.dumps(changed)), manifest["fir_digest"])
 
+    def test_ssa_only_identities_and_rejections(self):
+        check = Draft202012Validator(self.schema)
+        hashes = {digest(read("wire-example.jcs"))}
+        entries = json.loads(read("ssa-only-identities.json"))
+        self.assertEqual(len(entries), 2)
+        for entry in entries:
+            with self.subTest(witness=entry["id"]):
+                identity = entry["identity"]
+                check.validate(identity)
+                raw = read(entry["id"] + ".jcs")
+                self.assertEqual(rfc8785.dumps(identity), raw)
+                self.assertEqual(
+                    (len(raw), digest(raw)), (entry["bytes"], entry["sha256"])
+                )
+                self.assertNotIn(entry["sha256"], hashes)
+                hashes.add(entry["sha256"])
+                mutations = []
+                for name in ("deterministic_flux", "equations", "ode"):
+                    changed = deepcopy(identity)
+                    model = changed["model"]
+                    if name == "deterministic_flux":
+                        model["reactions"][0][name] = {"parameter": "alpha"}
+                    elif name == "equations":
+                        model[name] = deepcopy(self.example["model"][name])
+                    else:
+                        model["capabilities"][name] = True
+                    mutations.append(changed)
+                missing_flux = deepcopy(identity)
+                del missing_flux["model"]["reactions"][0]["deterministic_flux"]
+                mutations.append(missing_flux)
+                missing_equations = deepcopy(identity)
+                del missing_equations["model"]["equations"]
+                mutations.append(missing_equations)
+                for changed in mutations:
+                    self.assertFalse(check.is_valid(changed))
+        for field in ("interventions", "reactions", "equations"):
+            with self.subTest(dual_mutation=field):
+                changed = deepcopy(self.example)
+                model = changed["model"]
+                if field == "interventions":
+                    model[field] = [
+                        {"time": 1, "additions": [{"state": "x", "count": 3}]}
+                    ]
+                elif field == "reactions":
+                    model[field][0]["deterministic_flux"] = None
+                else:
+                    model[field] = []
+                self.assertFalse(check.is_valid(changed))
+
     def test_structural_mutations(self):
         check = Draft202012Validator(self.schema)
         for label, root, path, value in (

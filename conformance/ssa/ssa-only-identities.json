@@ -1,0 +1,138 @@
+[
+  {
+    "id": "ssa-only-birth",
+    "identity": {
+      "canonicalization_version": "0.4.0",
+      "domain": "fenix.fir",
+      "model": {
+        "schema_version": "0.4.0",
+        "time_unit": "s",
+        "compartment": {
+          "volume": 1,
+          "unit": "L"
+        },
+        "states": [
+          {
+            "id": "x",
+            "unit": "molecule",
+            "initial_count": 2
+          }
+        ],
+        "parameters": [
+          {
+            "id": "alpha",
+            "unit": "events/s",
+            "value": 2
+          }
+        ],
+        "reactions": [
+          {
+            "id": "birth",
+            "reactants": [],
+            "products": [
+              {
+                "state": "x",
+                "count": 1
+              }
+            ],
+            "updates": [
+              {
+                "state": "x",
+                "delta": 1
+              }
+            ],
+            "microscopic_rate": "alpha",
+            "deterministic_flux": null
+          }
+        ],
+        "equations": [],
+        "observables": [
+          {
+            "id": "count",
+            "state": "x"
+          }
+        ],
+        "interventions": [],
+        "capabilities": {
+          "ode": false,
+          "ssa": true
+        }
+      }
+    },
+    "bytes": 549,
+    "sha256": "4ce03280e240471e9e95b57a21003ace5d56c9aabec07a2522710edf725d9f08"
+  },
+  {
+    "id": "ssa-only-scheduled-birth",
+    "identity": {
+      "canonicalization_version": "0.4.0",
+      "domain": "fenix.fir",
+      "model": {
+        "schema_version": "0.4.0",
+        "time_unit": "s",
+        "compartment": {
+          "volume": 1,
+          "unit": "L"
+        },
+        "states": [
+          {
+            "id": "x",
+            "unit": "molecule",
+            "initial_count": 2
+          }
+        ],
+        "parameters": [
+          {
+            "id": "alpha",
+            "unit": "events/s",
+            "value": 2
+          }
+        ],
+        "reactions": [
+          {
+            "id": "birth",
+            "reactants": [],
+            "products": [
+              {
+                "state": "x",
+                "count": 1
+              }
+            ],
+            "updates": [
+              {
+                "state": "x",
+                "delta": 1
+              }
+            ],
+            "microscopic_rate": "alpha",
+            "deterministic_flux": null
+          }
+        ],
+        "equations": [],
+        "observables": [
+          {
+            "id": "count",
+            "state": "x"
+          }
+        ],
+        "interventions": [
+          {
+            "time": 1,
+            "additions": [
+              {
+                "state": "x",
+                "count": 3
+              }
+            ]
+          }
+        ],
+        "capabilities": {
+          "ode": false,
+          "ssa": true
+        }
+      }
+    },
+    "bytes": 597,
+    "sha256": "4138c0f557cc0601975b35063618ed750f5fd5030b5a1447133409e2a356acfd"
+  }
+]
