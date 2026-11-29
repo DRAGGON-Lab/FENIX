@@ -50,24 +50,25 @@ budget with the configured solver.
 ## Reproduce
 
 Use Python 3.12, the locked oscillator environment, Julia 1.10.13 and the
-locked `conformance/julia_ode` project. Download the [original P09 study
-archive](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979).
-The retained-sample check verifies the full archive and both trace hashes,
+locked `conformance/julia_ode` project. The shared download command fetches
+the P09 archive from the versioned release and verifies it against the
+accepted catalog. The retained-sample check verifies the full archive and both trace hashes,
 compares the original header and all four retained rows byte for byte, and
 then verifies each projected value. Its receipt is included in the strict
 inventory with archive, trace and retained-sample fingerprints. Wire CI uses
 the retained rows offline.
 
 ```sh
+python3 scripts/download_p09_reference.py /tmp/p09-study.zip
 uv sync --project conformance/oscillators --locked
 uv sync --project packages/python --locked
 julia --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
 uv run --project conformance/oscillators --locked --offline python -m unittest discover -s conformance/oscillators/p10 -v
 uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/strict.py artifacts/p10-strict
 JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode conformance/oscillators/p10/strict.jl artifacts/p10-strict/inputs.json artifacts/p10-strict spec/oscillators/equation-probes.json
-uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /path/to/p09-study.zip --report artifacts/p10-strict/p09-archive.json
+uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /tmp/p09-study.zip --report artifacts/p10-strict/p09-archive.json
 uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/test_strict.py --report artifacts/p10-strict/study-observations.json
-uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/compare.py artifacts/p10-strict /path/to/p09-study.zip
+uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/compare.py artifacts/p10-strict /tmp/p09-study.zip
 python conformance/oscillators/p10/inventory.py artifacts/p10-strict
 ```
 

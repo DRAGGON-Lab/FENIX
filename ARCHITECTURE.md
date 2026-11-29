@@ -10,6 +10,17 @@ accepted ten-case matrix. See the [EP-05 acceptance record](docs/verification/ep
 the runnable [Python](packages/python/README.md#bounded-m1-community-api)
 and [Julia](packages/julia/README.md#bounded-m1-community-api) examples.
 
+Native P10 adds two deterministic templates under the bounded oscillator
+contract. The single-cell template has six expression states. The three-strain
+template has 18 states, including intracellular signaling counts per
+representative cell and total counts in a shared extracellular medium. Python
+uses SciPy DOP853 and Radau. Julia uses SciML Tsit5 and Rodas5P. Its
+`SciMLExecutionSpec.maxiters` defaults to `1_000_000` and independently limits
+iterations alongside the RHS evaluation budget. Both budgets belong to
+execution configuration, outside the FIR identity. Both backends support
+source-linked readback of the original transport bytes.
+[P10 integration evidence](docs/verification/p10-native-integration.md)
+
 ## Target architecture: information and runtime boundaries
 
 ```text

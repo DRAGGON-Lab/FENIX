@@ -550,3 +550,7 @@ uv run --project packages/python --locked --offline python packages/python/examp
 uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three-broken --control broken-communication
 uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_oscillators -v
 ```
+
+The [P10 integration packet](../../docs/verification/p10-native-integration.md)
+links the reproducible installed gate, representative figures, and numerical
+evidence for the bounded models.

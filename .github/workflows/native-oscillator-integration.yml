@@ -1,0 +1,70 @@
+name: Native P10 cross-language conformance
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cross-language:
+    name: Installed P10 identity, reciprocal readback and numerical agreement
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: '0.11.29'
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10.13'
+      - name: Install the locked Python environments and runtime-only wheel
+        run: |
+          uv sync --project packages/python --locked
+          uv sync --project conformance/oscillators --locked
+          uv build --project packages/python --wheel --out-dir /tmp/fenix-p10-dist
+          uv venv --python 3.12 /tmp/fenix-p10-wheel
+          uv export --project packages/python --locked --no-dev --no-emit-project -o /tmp/fenix-p10-runtime.txt
+          uv pip install --python /tmp/fenix-p10-wheel/bin/python --require-hashes -r /tmp/fenix-p10-runtime.txt
+          uv pip install --python /tmp/fenix-p10-wheel/bin/python --no-deps /tmp/fenix-p10-dist/*.whl
+      - name: Install the Julia source archive in a dedicated depot
+        env:
+          JULIA_DEPOT_PATH: /tmp/fenix-p10-depot
+          JULIA_PKG_PRECOMPILE_AUTO: '0'
+          JULIA_LOAD_PATH: '@:@stdlib'
+        run: |
+          mkdir /tmp/fenix-p10-julia
+          git archive HEAD packages/julia conformance/julia_ode > /tmp/fenix-p10-julia.tar
+          tar -xf /tmp/fenix-p10-julia.tar -C /tmp/fenix-p10-julia
+          julia --startup-file=no --project=/tmp/fenix-p10-julia/conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
+          julia --startup-file=no --project=/tmp/fenix-p10-julia/conformance/julia_ode -e 'using Fenix; @assert realpath(pathof(Fenix)) == "/tmp/fenix-p10-julia/packages/julia/src/Fenix.jl"'
+      - name: Download and verify the pinned P09 reference archive
+        run: python scripts/download_p09_reference.py /tmp/fenix-p09-study.zip
+      - name: Stage the exact installed artifacts and portable fingerprints
+        run: |
+          mkdir /tmp/fenix-p10-install
+          cp /tmp/fenix-p10-dist/*.whl /tmp/fenix-p10-julia.tar /tmp/fenix-p10-runtime.txt /tmp/fenix-p10-install/
+          cd /tmp/fenix-p10-install
+          sha256sum *.whl fenix-p10-julia.tar fenix-p10-runtime.txt > SHA256SUMS
+      - name: Execute both installed packages and the independent comparisons offline
+        run: |
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" env \
+            HOME="$HOME" PATH="$PATH" JULIA_DEPOT_PATH=/tmp/fenix-p10-depot \
+            FENIX_INSTALL_ARTIFACTS=/tmp/fenix-p10-install \
+            bash conformance/native_oscillators/run.sh \
+            /tmp/fenix-p10-wheel/bin/python "$(command -v julia)" /tmp/fenix-p10-julia \
+            "$PWD/packages/python/.venv/bin/python" "$PWD/conformance/oscillators/.venv/bin/python" \
+            /tmp/fenix-p09-study.zip "$PWD/artifacts/p10-native"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p10-native-conformance
+          path: artifacts/p10-native/
+          if-no-files-found: error

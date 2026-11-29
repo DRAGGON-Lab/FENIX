@@ -12,6 +12,12 @@ accepted ten-case matrix. See the [EP-05 acceptance record](docs/verification/ep
 the runnable [Python](packages/python/README.md#bounded-m1-community-api)
 and [Julia](packages/julia/README.md#bounded-m1-community-api) examples.
 
+Both native packages also implement the bounded P10 single-cell and three-strain
+repressilators. The examples author an immutable Design and Experiment, compile
+the mathematical FIR, and export simulated trajectories with verified results
+and execution provenance. The [P10 integration packet](docs/verification/p10-native-integration.md)
+tracks independent verification and the PI acceptance gate for [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
+
 ## Concept
 
 - **BioIR Design:** immutable versioned biological constructs and hierarchies.
