@@ -370,6 +370,10 @@ def supplemental_report(output):
                     "result_sha256": sha(record.result_bytes),
                     "manifest_sha256": sha(record.manifest_bytes),
                     "fir_digest": fir.digest,
+                    "source_sha256": {
+                        filename: sha((folder / filename).read_bytes())
+                        for filename in ("design.json", "experiment.json", "fir.json")
+                    },
                     "model": fir.normalized_model(),
                 }
             )

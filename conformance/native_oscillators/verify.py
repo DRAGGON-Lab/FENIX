@@ -292,6 +292,14 @@ def check_supplemental(folder, plan, archive):
                 == (receipt["result_sha256"], receipt["manifest_sha256"]),
                 f"{path}: supplemental readback fingerprints differ",
             )
+            require(
+                receipt["source_sha256"]
+                == {
+                    filename: digest((directory / filename).read_bytes())
+                    for filename in ("design.json", "experiment.json", "fir.json")
+                },
+                f"{path}: supplemental source or FIR fingerprint differs",
+            )
             yield receipt, expected[path], raw, json.loads(manifest_raw)
 
     budgets = []
