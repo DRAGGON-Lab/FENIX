@@ -111,7 +111,7 @@ def network(path, community):
 
 
 def result_export(folder, receipt):
-    directory = folder / receipt["case"] / receipt["setting"] / receipt["method"]
+    directory = folder / receipt["path"]
     raw = (directory / "result.json").read_bytes()
     manifest = (directory / "manifest.json").read_bytes()
     fingerprints = tuple(hashlib.sha256(data).hexdigest() for data in (raw, manifest))
@@ -132,11 +132,13 @@ def draw_series(axis, times, values, ids, title, units):
     axis.grid(axis="y", color="#dae0e6", linewidth=0.65)
 
 
-def plot_example(output, case, times, values):
+def plot_example(output, case, times, values, *, zoom=False):
     figure, axes = plt.subplots(
         2, 1, figsize=(10, 6), sharex=True, layout="constrained"
     )
-    detail = times >= times[-1] - 6_000
+    detail = times >= (times[-1] - 6_000 if zoom else times[0])
+    interval = "final 6,000 s" if zoom else "full horizon"
+    suffix = "-detail" if zoom else ""
     selected = {key: value[detail] for key, value in values.items()}
     for axis, prefix, title in zip(axes, ("m", "p"), ("mRNA", "Proteins"), strict=True):
         draw_series(
@@ -148,8 +150,8 @@ def plot_example(output, case, times, values):
             "Molecules per cell",
         )
     axes[-1].set_xlabel("Time (s)")
-    figure.suptitle(CASES[case] + " · final 6,000 s")
-    save(figure, output / f"{case}-expression")
+    figure.suptitle(f"{CASES[case]} · {interval}")
+    save(figure, output / f"{case}-expression{suffix}")
     if case != "three-strain":
         return
 
@@ -174,8 +176,8 @@ def plot_example(output, case, times, values):
         "Total molecules",
     )
     axes[-1].set_xlabel("Time (s)")
-    figure.suptitle("Three-strain signal trajectories · final 6,000 s")
-    save(figure, output / "three-strain-signals")
+    figure.suptitle(f"Three-strain signal trajectories · {interval}")
+    save(figure, output / f"three-strain-signals{suffix}")
 
 
 def publish(folder, output):
@@ -186,12 +188,16 @@ def publish(folder, output):
     (output / "source-revision.txt").write_text(evidence["source_revision"] + "\n")
     network(output / "single-cell-network", False)
     network(output / "three-strain-network", True)
+    for language in ("python", "julia"):
+        publish_language(folder, output / language, evidence, language)
+
+
+def publish_language(folder, output, evidence, language):
+    output.mkdir()
     examples = {
         row["run"]["case"]: row
-        for row in evidence["runs"]
-        if row["run"]["method"] == "Radau"
-        and row["run"]["setting"] == "refined"
-        and row["run"]["case"] in CASES
+        for row in evidence["demonstrations"]
+        if row["run"]["language"] == language
     }
     cycle_rows, balance_rows = [], []
     figure, axes = plt.subplots(
@@ -256,6 +262,7 @@ def publish(folder, output):
             )
         if row["role"] == "primary":
             plot_example(output, case, times, values)
+            plot_example(output, case, times, values, zoom=True)
         else:
             draw_series(
                 next(controls),
@@ -266,7 +273,7 @@ def publish(folder, output):
                 "Molecules per cell",
             )
     axes[-1].set_xlabel("Time (s)")
-    figure.suptitle("Native negative controls · Radau refined")
+    figure.suptitle(f"Native negative controls · {language.title()} baseline")
     save(figure, output / "controls")
     write_csv(
         output / "cycles.csv",

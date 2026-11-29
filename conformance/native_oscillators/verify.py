@@ -1,6 +1,7 @@
 """Verify reciprocal native receipts and compare verified samples to pinned P09."""
 
 import argparse
+import csv
 import json
 import platform
 import subprocess
@@ -14,7 +15,14 @@ from check_reference_results import (
     check,
     compare_archive,
 )
-from compare import LIMIT, compare_runs, jacobians, state_ids
+from compare import (
+    LIMIT,
+    compare_run,
+    compare_runs,
+    jacobians,
+    load_references,
+    state_ids,
+)
 from equation_audit import check_projection
 from manifest_illustrations import check_record
 from prepare import ROOT, SPEC, projections
@@ -250,6 +258,118 @@ def check_catalog(folder):
     return result
 
 
+def check_supplemental(folder, plan, archive):
+    report = load(folder / "supplemental-read.json")
+    jobs = {
+        job["case"]["id"]: job for job in plan["runs"] if job["setting"] == "baseline"
+    }
+    expected_budgets = {
+        f"budgets/{method}-{budget}": (method, budget)
+        for method in ("Tsit5", "Rodas5P")
+        for budget in (137, 2**53 + 1)
+    }
+    expected_examples = {
+        f"examples/{language}/{case}": (language, case)
+        for language in ("python", "julia")
+        for case in jobs
+    }
+    references = load_references(plan, archive)
+    protocol = load(ROOT / "conformance/oscillators/cases.json")["protocol"]
+
+    def verified(entries, expected):
+        require(
+            len(entries) == len(expected)
+            and {x["path"] for x in entries} == expected.keys(),
+            "supplemental receipt coverage differs",
+        )
+        for receipt in entries:
+            path = receipt["path"]
+            directory = folder / path
+            raw = (directory / "result.json").read_bytes()
+            manifest_raw = (directory / "manifest.json").read_bytes()
+            require(
+                (digest(raw), digest(manifest_raw))
+                == (receipt["result_sha256"], receipt["manifest_sha256"]),
+                f"{path}: supplemental readback fingerprints differ",
+            )
+            yield receipt, expected[path], raw, json.loads(manifest_raw)
+
+    budgets = []
+    identities = set()
+    for receipt, (method, budget), raw, manifest in verified(
+        report["budgets"], expected_budgets
+    ):
+        solver = manifest["backend"]["solver"]
+        require(
+            solver["method"] == method
+            and solver["options"]["maxiters"] == budget
+            and manifest["execution"]["max_nfev"] == 50_000
+            and manifest["integration"] == "performed",
+            "configured budget was not captured exactly",
+        )
+        require(json.loads(raw)["times"] == [0.0, 5.0, 10.0], "budget grid differs")
+        identities.add(receipt["fir_digest"])
+        budgets.append(
+            {k: v for k, v in receipt.items() if k != "model"} | {"maxiters": budget}
+        )
+    require(
+        identities
+        == {digest((folder / "single-cell/baseline/Tsit5/identity.jcs").read_bytes())},
+        "iteration budget changed FIR identity",
+    )
+
+    examples = []
+    for receipt, (language, case), raw, manifest in verified(
+        report["examples"], expected_examples
+    ):
+        job = jobs[case]
+        method = (
+            "DOP853"
+            if language == "python"
+            else "Tsit5"
+            if case.startswith("single-cell")
+            else "Rodas5P"
+        )
+        check_run_settings(manifest, job, method)
+        check_projection(receipt["model"], job["case"])
+        result = json.loads(raw)
+        with (folder / receipt["path"] / "trajectory.csv").open(
+            newline="", encoding="utf-8"
+        ) as stream:
+            reader = csv.reader(stream)
+            require(
+                next(reader) == ["time_s", *result["state_ids"]], "CSV state IDs differ"
+            )
+            for actual, (time, row) in zip(
+                reader,
+                zip(result["times"], result["state_values"], strict=True),
+                strict=True,
+            ):
+                require(
+                    list(map(float, actual)) == [time, *row],
+                    "CSV values differ from verified samples",
+                )
+        demo = {k: v for k, v in receipt.items() if k != "model"}
+        demo.update(
+            case=case,
+            language=language,
+            setting="baseline",
+            method=method,
+            status="PASS",
+        )
+
+        def read_trace(_receipt, job, raw=raw):
+            return sample_columns(raw, job)
+
+        compared = compare_run(job, demo, read_trace, protocol, references)
+        require(
+            compared["status"] == "PASS",
+            f"{case}: {language} demonstration failed comparison",
+        )
+        examples.append(compared)
+    return {"budgets": budgets, "demonstrations": examples}
+
+
 def report(folder, revision, archive):
     head = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -326,6 +446,7 @@ def report(folder, revision, archive):
         "peer_readbacks": {"python": 42, "julia": 42},
         "jacobians": comparison,
         "runs": outcomes,
+        **check_supplemental(folder, plan, archive),
         "rehashed_corruption": {
             "verified_readback": "PASS",
             "reference_comparison": "FAIL",

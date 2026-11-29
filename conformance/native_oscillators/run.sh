@@ -38,6 +38,25 @@ done
 "$wheel_python" -I "$scripts/python_p10.py" read "$output" "$revision"
 "$julia" --startup-file=no --project="$sciml" "$scripts/julia_p10.jl" read "$output" "$revision" "$archive" "$catalog"
 "$wheel_python" -I "$scripts/python_p10.py" corrupt "$output" "$revision"
+"$julia" --startup-file=no --project="$sciml" "$scripts/julia_p10.jl" budgets "$output" "$revision" "$archive" "$catalog"
+
+mkdir -p "$output/examples/python" "$output/examples/julia"
+for case_id in single-cell three-strain single-cell-hill1-control three-strain-hill1-control three-strain-absent-signal3-control; do
+    case "$case_id" in
+        single-cell*) script=single_cell ;;
+        *) script=three_strain ;;
+    esac
+    case "$case_id" in
+        *hill1-control) control=low-gain ;;
+        *absent-signal3-control) control=broken-communication ;;
+        *) control=primary ;;
+    esac
+    "$wheel_python" -E -s "$root/packages/python/examples/oscillators/$script.py" \
+        "$output/examples/python/$case_id" --control "$control"
+    "$julia" --startup-file=no --project="$sciml" "$archive/packages/julia/examples/oscillators/$script.jl" \
+        "$output/examples/julia/$case_id" "$control"
+done
+"$wheel_python" -I "$scripts/python_p10.py" supplemental "$output" "$revision"
 "$check_python" "$scripts/verify.py" "$output" "$revision" "$p09_zip"
 "$plot_python" "$scripts/demonstrate.py" "$output" "$output/demonstrations"
 

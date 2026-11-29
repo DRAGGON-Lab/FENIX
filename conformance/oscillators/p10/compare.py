@@ -382,8 +382,7 @@ def report(folder, archive):
     }
 
 
-def compare_runs(plan, receipts, archive, read_trace):
-    protocol = json.loads((HERE.parent / "cases.json").read_bytes())["protocol"]
+def load_references(plan, archive):
     catalog = json.loads(CATALOG.read_bytes())
     if digest(archive.read_bytes()) != catalog["source_artifact_sha256"]:
         raise ValueError("P09 archive fingerprint mismatch")
@@ -402,6 +401,12 @@ def compare_runs(plan, receipts, archive, read_trace):
                 {role: cells[column] for role, column in mapping.items()},
             )
 
+    return references
+
+
+def compare_runs(plan, receipts, archive, read_trace):
+    protocol = json.loads((HERE.parent / "cases.json").read_bytes())["protocol"]
+    references = load_references(plan, archive)
     keyed = {(row["case"]["id"], row["setting"]): row for row in plan["runs"]}
     recorded = {(row["case"], row["setting"], row["method"]) for row in receipts}
     expected_rows = {
@@ -411,63 +416,66 @@ def compare_runs(plan, receipts, archive, read_trace):
     }
     if recorded != expected_rows or len(receipts) != len(expected_rows):
         raise ValueError("missing, extra or duplicate method run")
-    results = []
-    for receipt in receipts:
-        job = keyed[receipt["case"], receipt["setting"]]
-        case = job["case"]
-        row = {"run": receipt, "role": job["role"]}
-        results.append(row)
-        if receipt["status"] != "PASS":
-            row["status"] = "FAIL"
-            continue
-        grid, cells = read_trace(receipt, job)
-        if not np.array_equal(
-            grid,
-            np.arange(0, job["end_s"] + job["sample_step_s"] / 2, job["sample_step_s"]),
-        ):
-            raise ValueError("study trace grid mismatch")
-        if job["role"] == "component":
-            row.update(components(job, grid, cells))
-            continue
-        proteins = {f"p{i}": cells[f"protein_{i}"] for i in range(1, 4)}
-        metrics = windows(grid, proteins, case, protocol)
-        row.update(windows=metrics, sustained=sustained(metrics, protocol))
-        if job["role"] == "control":
-            row["status"] = "FAIL" if row["sustained"] else "PASS"
-            continue
-        ref_grid, mapping, reference_cells = references[case["id"]]
-        if not np.array_equal(grid, ref_grid):
-            raise ValueError("reference grid mismatch")
-        actual = {role: cells[column] for role, column in mapping.items()}
-        bounds = {
-            role: LIMIT * max(1, float(np.max(np.abs(reference_cells[role]))))
-            for role in mapping
-        }
-        row["trajectory_error_to_bound"] = {
-            role: float(
-                np.max(np.abs(actual[role] - reference_cells[role])) / bounds[role]
-            )
-            for role in mapping
-        }
-        ref_metrics = windows(
-            grid, {role: reference_cells[role] for role in proteins}, case, protocol
+    return [
+        compare_run(
+            keyed[row["case"], row["setting"]], row, read_trace, protocol, references
         )
-        row["reference_windows"] = ref_metrics
-        row["cycle_comparison"] = compare_cycles(metrics, ref_metrics, protocol)
-        row["balance"] = (
-            balance(case, grid, actual, reference_cells, bounds)
-            if "populations" in case
-            else {}
-        )
-        passed = (
-            row["sustained"]
-            and sustained(ref_metrics, protocol)
-            and max(row["trajectory_error_to_bound"].values()) <= 1
-            and row["cycle_comparison"]["status"] == "PASS"
-            and all(signal["status"] == "PASS" for signal in row["balance"].values())
-        )
-        row["status"] = "PASS" if passed else "FAIL"
-    return results
+        for row in receipts
+    ]
+
+
+def compare_run(job, receipt, read_trace, protocol, references):
+    case = job["case"]
+    row = {"run": receipt, "role": job["role"]}
+    if receipt["status"] != "PASS":
+        row["status"] = "FAIL"
+        return row
+    grid, cells = read_trace(receipt, job)
+    if not np.array_equal(
+        grid,
+        np.arange(0, job["end_s"] + job["sample_step_s"] / 2, job["sample_step_s"]),
+    ):
+        raise ValueError("study trace grid mismatch")
+    if job["role"] == "component":
+        row.update(components(job, grid, cells))
+        return row
+    proteins = {f"p{i}": cells[f"protein_{i}"] for i in range(1, 4)}
+    metrics = windows(grid, proteins, case, protocol)
+    row.update(windows=metrics, sustained=sustained(metrics, protocol))
+    if job["role"] == "control":
+        row["status"] = "FAIL" if row["sustained"] else "PASS"
+        return row
+    ref_grid, mapping, reference_cells = references[case["id"]]
+    if not np.array_equal(grid, ref_grid):
+        raise ValueError("reference grid mismatch")
+    actual = {role: cells[column] for role, column in mapping.items()}
+    bounds = {
+        role: LIMIT * max(1, float(np.max(np.abs(reference_cells[role]))))
+        for role in mapping
+    }
+    row["trajectory_error_to_bound"] = {
+        role: float(np.max(np.abs(actual[role] - reference_cells[role])) / bounds[role])
+        for role in mapping
+    }
+    ref_metrics = windows(
+        grid, {role: reference_cells[role] for role in proteins}, case, protocol
+    )
+    row["reference_windows"] = ref_metrics
+    row["cycle_comparison"] = compare_cycles(metrics, ref_metrics, protocol)
+    row["balance"] = (
+        balance(case, grid, actual, reference_cells, bounds)
+        if "populations" in case
+        else {}
+    )
+    passed = (
+        row["sustained"]
+        and sustained(ref_metrics, protocol)
+        and max(row["trajectory_error_to_bound"].values()) <= 1
+        and row["cycle_comparison"]["status"] == "PASS"
+        and all(signal["status"] == "PASS" for signal in row["balance"].values())
+    )
+    row["status"] = "PASS" if passed else "FAIL"
+    return row
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ function experiment_from(folder)
 end
 
 function settings(job, method; grid=Tuple(0.0:job["sample_step_s"]:job["end_s"]))
-    P10.ODEExecutionSpec(;
+    P10.SciMLExecutionSpec(;
         time_grid=grid, method,
         rtol=job["rtol"], atol=job["atol"],
         max_step=job["max_step_s"], max_nfev=job["max_nfev"],
@@ -229,15 +229,45 @@ function audit_catalog(output, catalog)
     write_report(joinpath(output, "julia-catalog.json"), results)
 end
 
+function capture_budgets(output)
+    contents = load(joinpath(output, "source-contents.json"))
+    design, experiment = sources(contents["runs"]["single-cell"])
+    fir = P10.compile_experiment(experiment)
+    for method in METHODS["julia"], budget in (137, big(2)^53 + 1)
+        spec = P10.SciMLExecutionSpec(time_grid=(0.0, 5.0, 10.0), method=method,
+            rtol=1e-8, atol=1e-9, max_step=5.0, max_nfev=50_000, maxiters=budget)
+        record = P10.run_experiment(experiment, spec)
+        result, manifest = P10.result_bytes(record), P10.manifest_bytes(record)
+        verified = P10.from_json(P10.RunRecord, result, manifest; experiment)
+        P10.to_dict(verified.manifest)["backend"]["solver"]["options"]["maxiters"] == budget ||
+            error("configured budget differs from actual record")
+        P10.result_bytes(verified) == result && P10.manifest_bytes(verified) == manifest ||
+            error("budget readback changed transport")
+        folder = joinpath(output, "budgets", "$method-$budget")
+        mkpath(folder)
+        for (name, raw) in (
+            "design.json" => P10.to_json(design),
+            "experiment.json" => P10.to_json(experiment),
+            "fir.json" => P10.to_json(fir),
+            "result.json" => result,
+            "manifest.json" => manifest,
+        )
+            write(joinpath(folder, name), raw)
+        end
+    end
+end
+
 mode, output, revision, archive, catalog = ARGS
 startswith(realpath(pathof(Fenix)), realpath(archive) * "/") ||
     error("P10 must load from the isolated Julia archive")
 if mode == "read"
     # This read-only process must fail if source-verified readback enters the solver.
-    P10.solve_ode(::P10.FIR, ::P10.ODEExecutionSpec) = error("readback entered solve_ode")
+    P10.solve_ode(::P10.FIR, ::Union{P10.ODEExecutionSpec,P10.SciMLExecutionSpec}) = error("readback entered solve_ode")
 end
 if mode == "catalog"
     audit_catalog(output, catalog)
+elseif mode == "budgets"
+    capture_budgets(output)
 elseif mode in ("produce", "read")
     run(mode, output, revision)
 else

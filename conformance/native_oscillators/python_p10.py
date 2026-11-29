@@ -350,9 +350,37 @@ def corrupt(output):
     )
 
 
+def supplemental_report(output):
+    reports = {}
+    for kind, pattern in (("budgets", "*"), ("examples", "*/*")):
+        reports[kind] = []
+        for folder in sorted((output / kind).glob(pattern)):
+            experiment = experiment_from(folder)
+            record, _, _ = readback(folder, experiment)
+            fir = p10.FIR.from_json(
+                (folder / "fir.json").read_bytes(), experiment=experiment
+            )
+            result = record.result.to_dict()
+            require(
+                fir.digest == result["fir_digest"], "supplemental FIR identity differs"
+            )
+            reports[kind].append(
+                {
+                    "path": folder.relative_to(output).as_posix(),
+                    "result_sha256": sha(record.result_bytes),
+                    "manifest_sha256": sha(record.manifest_bytes),
+                    "fir_digest": fir.digest,
+                    "model": fir.normalized_model(),
+                }
+            )
+    write_report(output / "supplemental-read.json", reports)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("produce", "read", "catalog", "corrupt"))
+    parser.add_argument(
+        "mode", choices=("produce", "read", "catalog", "corrupt", "supplemental")
+    )
     parser.add_argument("output", type=Path)
     parser.add_argument("revision")
     parser.add_argument("--catalog", type=Path)
@@ -369,5 +397,7 @@ if __name__ == "__main__":
         audit_catalog(args.output, args.catalog)
     elif args.mode == "corrupt":
         corrupt(args.output)
+    elif args.mode == "supplemental":
+        supplemental_report(args.output)
     else:
         run(args.mode, args.output, args.revision)

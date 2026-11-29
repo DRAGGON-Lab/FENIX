@@ -27,14 +27,20 @@ Jacobian callbacks are evaluated at both asymmetric probes and compared with
 the independent Decimal reference. A rehashed change to a real captured
 sample passes source-linked readback and fails the trajectory comparison.
 
-The CI evidence includes all native records and readback receipts, method
-options, the 84 numerical outcomes, both native Jacobian matrices with
-entrywise comparison summaries, the corruption control and a revision-bound
-inventory. The demonstrations export full-grid CSVs and provenance for the two
-primary examples and three controls. SVG renders show both ring structures,
-mRNA and proteins, intracellular and extracellular signals, and control
-trajectories. The cycle and weighted-inventory summaries are CSV files.
-Plotting dependencies live only in the optional oscillator environment.
+The matrix records the accepted SciML setting of `1_000_000`. Supplemental
+checks capture Tsit5 and Rodas5P runs with budgets of `137` and
+`9007199254740993`. Both installed readers preserve their exact manifests
+and the verifier checks that all four records share the baseline FIR identity.
+
+The CI evidence includes native records and readback receipts, method options,
+all 84 numerical outcomes, native Jacobians, the corruption control and the
+revision-bound inventory. The gate runs the public example commands for the
+two primary cases and three controls in both installed runtimes. It verifies
+each source-linked FIR, record and CSV sample and applies the accepted
+baseline comparisons. The demonstration bundle contains full-grid CSVs and
+provenance, full-horizon and detail plots, both ring diagrams, cycle summaries
+and weighted-inventory summaries. Plotting uses the optional oscillator
+environment.
 
 ## Reproduce
 
