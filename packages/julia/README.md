@@ -343,3 +343,93 @@ an externally trusted checksum.
 ```sh
 JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/test_native_community/runtests.jl
 ```
+
+## P10 oscillator authoring and execution
+
+[Fenix.Oscillators](src/Oscillators.jl) implements the two closed
+[ADR-P10 templates](../../spec/oscillators/ADR-P10.md) under the
+[bounded ratification](../../docs/verification/p10-ratification.md). The
+single-cell model has 6 states, 21 parameters and 15 reactions. The
+three-strain model has 18 states, 54 parameters and 48 reactions with one
+gate per strain. Intracellular states are per-cell counts and medium
+states are total counts.
+
+Use `from_content(Design, content)` to commit Design content and
+`from_content(Experiment, content; design)` to commit an Experiment
+against that exact revision. Both take optional `metadata`.
+`reference(design)` supplies the Experiment's Design reference.
+`replace_content(document, content)` checks explicit predecessor rules.
+`from_json(Design, raw)` and `from_json(Experiment, raw; design)` verify
+the original UTF-8 bytes and accept optional `expected_digest` and
+`previous` keywords. Population assignments require integer JSON tokens
+or native integers when authoring. A floating population such as `100.0`
+is rejected. `to_dict` returns fresh dictionaries and `to_json` retains
+the original source transport.
+
+```julia
+using Fenix.Oscillators
+
+design = from_json(Design, read("design.json"))
+experiment = from_json(Experiment, read("experiment.json"); design)
+fir = compile_experiment(experiment)
+spec = SciMLExecutionSpec(time_grid=[-0.0, 5.0, 10.0], method="Rodas5P",
+                           rtol=1e-8, atol=1e-9, max_step=5.0, max_nfev=2_000_000,
+                           maxiters=250_000)
+run = run_experiment(experiment, spec)
+verified = from_json(RunRecord, result_bytes(run), manifest_bytes(run); experiment)
+samples = to_dict(verified.result)
+```
+
+`normalized_model(fir)` supplies the fresh normalized FIR object.
+`model_bytes(fir)` yields its JCS bytes and `identity_bytes(fir)` yields
+the domain/version wrapper bytes. `digest(fir)` hashes the identity
+bytes. `from_json(FIR, raw)` validates the finite mathematical model and
+the structure of any provenance. Supply `experiment` to verify exact
+source and symbol-map correspondence. `from_json(ODEResult, raw; fir)`
+checks a result's mathematical alignment with that FIR.
+
+`solve_ode(fir, spec)` returns immutable time, state and observable
+values with evaluation counters. Both Tsit5 and Rodas5P receive the
+native in-place Jacobian and autonomous zero time derivative.
+`SciMLExecutionSpec` accepts the usual ODE settings as keywords or an
+existing `ODEExecutionSpec` as its first argument. `maxiters` defaults to
+`1_000_000`, including when passing `ODEExecutionSpec` directly. Supply an
+exact positive integer through `typemax(Int)` to set SciML's iteration
+limit. The manifest records the configured value, and `max_nfev`
+independently limits RHS work. Iteration exhaustion aborts the single
+solver attempt before a success record can be captured. The solver starts at zero
+seconds and returns the requested grid, including late first samples and
+the requested start-time sign. A zero-only grid bypasses SciML. Stage,
+work-limit, nonfinite arithmetic, and returned-grid/count failures
+abort before capture.
+
+`run_experiment` compiles and solves once for capture. `from_json` for
+`RunRecord` recompiles once without solving. It accepts both P10
+backend profiles and an optional `expected_manifest_sha256` for a
+trusted manifest checksum. The record retains original result and
+manifest bytes, including signed zero and exact positive integer budget
+tokens, even if a recorded budget exceeds this runtime's execution range.
+`ValidationError` exposes `category` and zero-based JSON Pointer `path`.
+Execution uses `Fenix.Execution.ODEExecutionError`.
+
+### Runnable examples
+
+From the repository root, instantiate Julia dependencies, then run
+either example with the locked project and a fresh output directory.
+
+```sh
+julia --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/single_cell.jl single-cell-export
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl three-strain-export
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/single_cell.jl single-cell-low-gain low-gain
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl three-strain-low-gain low-gain
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl broken-export broken-communication --maxiters 1500000
+```
+
+The scripts use only the package and can also run with
+`--project=packages/julia` after its own instantiation. They author
+sources, capture an 80,000-second run, verify the original record and
+export `trajectory.csv`, source documents, FIR and its producer map,
+result bytes, and a manifest containing settings and runtime provenance.
+Either script accepts `low-gain` after the output path. The three-strain
+script also accepts `broken-communication`.
