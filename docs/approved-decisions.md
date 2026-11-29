@@ -403,3 +403,19 @@ P10 SciML profile. The default and accepted numerical-matrix value are
 records the native execution range, exact portable manifest field and failure
 behavior. This decision supersedes the fixed-value interpretation and leaves
 the earlier scientific scope and evidence in force. Refs #84.
+
+## Accepted bounded native P10 integration
+
+In response to the final-main acceptance packet, the human PI replied
+“yes I accept bounded P10” for [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
+The decision applies to main revision
+`31092ffb07c43b24df56383a1b5bc5e37e4e3078`, whose Git tree
+`5d459854e5c3cb98f5491c82582a835749529cbe` matches the reviewed
+[PR #107](https://github.com/DRAGGON-Lab/FENIX/pull/107) head exactly.
+The [final integration record](verification/p10-native-integration.md)
+retains the scope, review, hosted artifact fingerprints and verification.
+
+The decision covers the two deterministic, fixed-volume and fixed-population
+oscillator templates and the installed Python DOP853/Radau and Julia
+Tsit5/Rodas5P execution profiles. Empirical validation, stochastic execution
+and extreme-scale investigation retain their separate scope.
