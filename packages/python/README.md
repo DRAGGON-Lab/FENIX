@@ -535,13 +535,18 @@ numerical comparisons establish different properties. See the
 [P10 decision record](../../docs/verification/p10-ratification.md).
 
 Run the two authoring-through-readback examples from the repository root.
-The default horizon is 80,000 seconds. Each output directory contains the
-committed sources, the verified trajectory CSV and result JSON, and the manifest
-with execution settings and source provenance. Use `--method Radau` to select the
-stiff solver, or `--end-seconds 10` for a short smoke run.
+The default grid spans 80,000 seconds at five-second intervals. Each output
+directory contains the committed sources, compiled `fir.json`, verified
+trajectory CSV and result JSON, and the manifest with execution settings and
+source provenance. Select the accepted low-gain control for either template
+or the broken-communication control for the three-strain template. Use
+`--method Radau` to select the stiff solver or `--end-seconds 10` for a short run.
 
 ```sh
 uv run --project packages/python --locked --offline python packages/python/examples/oscillators/single_cell.py /tmp/fenix-single
 uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/single_cell.py /tmp/fenix-single-low --control low-gain
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three-low --control low-gain
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three-broken --control broken-communication
 uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_oscillators -v
 ```

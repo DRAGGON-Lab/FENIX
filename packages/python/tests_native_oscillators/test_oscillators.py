@@ -323,6 +323,58 @@ class OscillatorTests(unittest.TestCase):
             10**4500 + 1,
         )
 
+    def test_scipy_manifest_relative_tolerance_floor(self) -> None:
+        folder = SPEC / "examples/single-cell"
+        result_bytes = (folder / "zero-grid.result.json").read_bytes()
+        experiment = sources("single-cell")
+        floor = 100 * math.ulp(1.0)
+        below = math.nextafter(floor, 0.0)
+        for profile in ("python", "julia"):
+            for rtol in (floor, below):
+                with self.subTest(profile=profile, rtol=rtol):
+                    data = json.loads(
+                        (folder / f"zero-grid.{profile}.manifest.json").read_bytes()
+                    )
+                    data["execution"]["rtol"] = rtol
+                    manifest_bytes = raw_json(data)
+                    if profile == "python" and rtol == below:
+                        with self.assertRaises(OscillatorValidationError) as rejected:
+                            RunRecord.from_json(
+                                result_bytes, manifest_bytes, experiment=experiment
+                            )
+                        error = rejected.exception
+                        self.assertEqual(
+                            (error.category, error.path), ("SCHEMA", "/execution/rtol")
+                        )
+                    else:
+                        record = RunRecord.from_json(
+                            result_bytes, manifest_bytes, experiment=experiment
+                        )
+                        self.assertEqual(record.manifest_bytes, manifest_bytes)
+                        self.assertEqual(
+                            record.manifest.to_dict()["execution"]["rtol"], rtol
+                        )
+
+    def test_sciml_transport_accepts_exact_nondefault_limits(self) -> None:
+        folder = SPEC / "examples/single-cell"
+        experiment = sources("single-cell")
+        result_bytes = (folder / "zero-grid.result.json").read_bytes()
+        data = json.loads((folder / "zero-grid.julia.manifest.json").read_bytes())
+        # These transport witnesses establish readback independently of execution.
+        for limit in (137, 2**53 + 1, 2**80 + 1):
+            with self.subTest(limit=limit):
+                data["backend"]["solver"]["options"]["maxiters"] = limit
+                manifest_bytes = raw_json(data)
+                record = RunRecord.from_json(
+                    result_bytes, manifest_bytes, experiment=experiment
+                )
+                self.assertEqual(record.manifest_bytes, manifest_bytes)
+                budget = record.manifest.to_dict()["backend"]["solver"]["options"][
+                    "maxiters"
+                ]
+                self.assertIs(type(budget), int)
+                self.assertEqual(budget, limit)
+
     def test_empty_observables(self) -> None:
         original = sources("three-strain")
         content = original.to_dict()["content"]
