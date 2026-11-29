@@ -1,0 +1,38 @@
+name: Native Python P10 oscillators
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  python-oscillators:
+    name: Native Python P10 oscillators and clean wheel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: '0.11.29'
+      - run: uv sync --project packages/python --locked
+      - run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_oscillators -v
+      - run: uv run --project packages/python --locked --offline ruff check packages/python/src/fenix/oscillators packages/python/tests_native_oscillators packages/python/examples/oscillators
+      - run: uv run --project packages/python --locked --offline ruff format --check packages/python/src/fenix/oscillators packages/python/tests_native_oscillators packages/python/examples/oscillators
+      - run: uv run --project packages/python --locked --offline mypy --config-file packages/python/pyproject.toml packages/python/src/fenix packages/python/tests_native_oscillators
+      - run: uv build --project packages/python --wheel --out-dir /tmp/fenix-oscillator-dist
+      - name: Independent runtime-only wheel
+        run: |
+          uv venv --python 3.12 /tmp/fenix-oscillator-wheel
+          uv export --project packages/python --locked --no-dev --no-emit-project -o /tmp/fenix-oscillator-runtime.txt
+          uv pip install --python /tmp/fenix-oscillator-wheel/bin/python --require-hashes -r /tmp/fenix-oscillator-runtime.txt
+          uv pip install --offline --python /tmp/fenix-oscillator-wheel/bin/python --no-deps /tmp/fenix-oscillator-dist/*.whl
+          cd /tmp
+          python_wheel=/tmp/fenix-oscillator-wheel/bin/python
+          "$python_wheel" -I -c 'import pathlib, sys; import fenix.oscillators as o; assert pathlib.Path(o.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())'
+          "$python_wheel" -I -m unittest discover -s "$GITHUB_WORKSPACE/packages/python/tests_native_oscillators" -v
+          "$python_wheel" -I -m unittest discover -s "$GITHUB_WORKSPACE/packages/python/tests" -v
+          "$python_wheel" "$GITHUB_WORKSPACE/packages/python/examples/oscillators/single_cell.py" --end-seconds 10 /tmp/fenix-p10-single
+          "$python_wheel" "$GITHUB_WORKSPACE/packages/python/examples/oscillators/three_strain.py" --end-seconds 10 /tmp/fenix-p10-three

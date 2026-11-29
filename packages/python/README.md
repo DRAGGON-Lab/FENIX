@@ -481,3 +481,72 @@ uv run --project packages/python --locked --offline ruff check packages/python/s
 uv run --project packages/python --locked --offline ruff format --check packages/python/src/fenix/community packages/python/tests_native_community
 uv run --project packages/python --locked --offline mypy --config-file packages/python/pyproject.toml
 ```
+
+## Native P10 oscillators
+
+`fenix.oscillators` supports the ratified deterministic P10 single-cell and
+three-strain templates. The API uses separate immutable Design and Experiment
+snapshots. The Experiment contains the Design's exact local ID, revision and
+digest. Write source declarations in the shape of the
+[accepted examples](../../spec/oscillators/examples/README.md) and author them
+with `Design.from_content` and `Experiment.from_content`. Both types accept
+`from_json` for verified transport, an optional `previous` snapshot for revision
+checks, and `expected_digest` for trusted content integrity. `to_bytes()` retains
+source transport. `canonical_content_bytes()` gives the JCS scientific content.
+
+```python
+from fenix.oscillators import (
+    Design, Experiment, ODEExecutionSpec, RunRecord, compile_experiment,
+    run_experiment, solve_ode,
+)
+
+# design_content and experiment_content are the respective content objects.
+design = Design.from_content(design_content)
+experiment_content["design"] = design.reference
+experiment = Experiment.from_content(experiment_content, design=design)
+fir = compile_experiment(experiment)
+spec = ODEExecutionSpec(
+    method="Radau", time_grid=(0.0, 5.0, 10.0),
+    rtol=1e-8, atol=1e-9, max_step=5.0, max_nfev=2_000_000,
+)
+trajectory = solve_ode(fir, spec)
+
+# Capture performs its own single compile and solve.
+captured = run_experiment(experiment, spec)
+readback = RunRecord.from_json(
+    captured.result_bytes, captured.manifest_bytes, experiment=experiment,
+)
+```
+
+Use `FIR.from_json(raw)` to validate mathematical FIR. Pass `experiment=experiment`
+to verify the complete producer map and exact resolved source values as well.
+`model_bytes()` and `identity_bytes()` return normalized JCS bytes. Provenance
+and solver settings stay outside the FIR digest. The solver returns only the
+requested times in canonical FIR state order. Both methods begin integration at
+time zero, including grids whose first requested point is positive.
+
+`RunRecord.from_json` recompiles from the exact local sources without solving. It
+preserves the original result and manifest bytes and validates the sample grid,
+identities, scope and observable columns, counters and checksums. Pass a trusted
+`expected_manifest_sha256` when available. The standalone
+`ODEResult.from_json(raw, fir=fir)` and `RunManifest.from_json(raw)` factories
+validate individual artifacts. Source-verified readback and independent
+numerical comparisons establish different properties. See the
+[P10 decision record](../../docs/verification/p10-ratification.md).
+
+Run the two authoring-through-readback examples from the repository root.
+The default grid spans 80,000 seconds at five-second intervals. Each output
+directory contains the committed sources, compiled `fir.json`, verified
+trajectory CSV and result JSON, and the manifest with execution settings and
+source provenance. Select the accepted low-gain control for either template
+or the broken-communication control for the three-strain template. Use
+`--method Radau` to select the stiff solver or `--end-seconds 10` for a short run.
+
+```sh
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/single_cell.py /tmp/fenix-single
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/single_cell.py /tmp/fenix-single-low --control low-gain
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three-low --control low-gain
+uv run --project packages/python --locked --offline python packages/python/examples/oscillators/three_strain.py /tmp/fenix-three-broken --control broken-communication
+uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_oscillators -v
+```
