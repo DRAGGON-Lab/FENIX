@@ -1,0 +1,25 @@
+{
+  "canonicalization_version": "0.4.0",
+  "domain": "fenix.fir",
+  "model": {
+    "schema_version": "0.4.0",
+    "time_unit": "s",
+    "compartment": {"volume": 1, "unit": "L"},
+    "states": [{"id": "x", "unit": "molecule", "initial_count": 2}],
+    "parameters": [{"id": "alpha", "unit": "events/s", "value": 2}],
+    "reactions": [
+      {
+        "id": "birth",
+        "reactants": [],
+        "products": [{"state": "x", "count": 1}],
+        "updates": [{"state": "x", "delta": 1}],
+        "microscopic_rate": "alpha",
+        "deterministic_flux": {"parameter": "alpha"}
+      }
+    ],
+    "equations": [{"state": "x", "terms": [{"reaction": "birth", "weight": 1}]}],
+    "observables": [{"id": "count", "state": "x"}],
+    "interventions": [],
+    "capabilities": {"ode": true, "ssa": true}
+  }
+}

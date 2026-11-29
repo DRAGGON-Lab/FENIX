@@ -1,0 +1,269 @@
+{
+  "random123_revision": "9545ff6413f258be2f04c1d319d99aaef7521150",
+  "published": [
+    {
+      "counter": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
+      ],
+      "key": [
+        "00000000",
+        "00000000"
+      ],
+      "words": [
+        "6627e8d5",
+        "e169c58d",
+        "bc57ac4c",
+        "9b00dbd8"
+      ]
+    },
+    {
+      "counter": [
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff"
+      ],
+      "key": [
+        "ffffffff",
+        "ffffffff"
+      ],
+      "words": [
+        "408f276d",
+        "41c83b0e",
+        "a20bc7c6",
+        "6d5451fd"
+      ]
+    },
+    {
+      "counter": [
+        "243f6a88",
+        "85a308d3",
+        "13198a2e",
+        "03707344"
+      ],
+      "key": [
+        "a4093822",
+        "299f31d0"
+      ],
+      "words": [
+        "d16cfe09",
+        "94fdcceb",
+        "5001e420",
+        "24126ea1"
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "backend": "python-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 0,
+      "block": 0,
+      "counter": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
+      ],
+      "key": [
+        "c071f66a",
+        "00298f74"
+      ],
+      "words": [
+        "23f192be",
+        "aaa0f379",
+        "7d56ccc9",
+        "4c136532"
+      ],
+      "uniform": [
+        "0x1.1f8c95f55507cp-3",
+        "0x1.f55b3325304dap-2"
+      ]
+    },
+    {
+      "backend": "python-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 0,
+      "block": 1,
+      "counter": [
+        "00000001",
+        "00000000",
+        "00000000",
+        "00000000"
+      ],
+      "key": [
+        "c071f66a",
+        "00298f74"
+      ],
+      "words": [
+        "5c1f88da",
+        "45bf97cd",
+        "f43db3c3",
+        "dce40b3e"
+      ],
+      "uniform": [
+        "0x1.707e236916fe6p-2",
+        "0x1.e87b6787b9c81p-1"
+      ]
+    },
+    {
+      "backend": "python-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 1,
+      "block": 0,
+      "counter": [
+        "00000000",
+        "00000000",
+        "00000001",
+        "00000000"
+      ],
+      "key": [
+        "c071f66a",
+        "00298f74"
+      ],
+      "words": [
+        "e0a81031",
+        "1cd8ea85",
+        "42918e48",
+        "2a881025"
+      ],
+      "uniform": [
+        "0x1.c150206239b1dp-1",
+        "0x1.0a463920aa206p-2"
+      ]
+    },
+    {
+      "backend": "python-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 4294967297,
+      "block": 4294967296,
+      "counter": [
+        "00000000",
+        "00000001",
+        "00000001",
+        "00000001"
+      ],
+      "key": [
+        "c071f66a",
+        "00298f74"
+      ],
+      "words": [
+        "288277ca",
+        "52bd9d28",
+        "76a46b0c",
+        "74caab29"
+      ],
+      "uniform": [
+        "0x1.4413be5295eccp-3",
+        "0x1.da91ac31d32aap-2"
+      ]
+    },
+    {
+      "backend": "julia-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 0,
+      "block": 0,
+      "counter": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
+      ],
+      "key": [
+        "a0e79b25",
+        "420e20c0"
+      ],
+      "words": [
+        "535b883b",
+        "95c7fe23",
+        "95704b1e",
+        "6704dde8"
+      ],
+      "uniform": [
+        "0x1.4d6e20ee571fep-2",
+        "0x1.2ae0963cce09bp-1"
+      ]
+    },
+    {
+      "backend": "julia-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 0,
+      "block": 1,
+      "counter": [
+        "00000001",
+        "00000000",
+        "00000000",
+        "00000000"
+      ],
+      "key": [
+        "a0e79b25",
+        "420e20c0"
+      ],
+      "words": [
+        "3a4d21f6",
+        "0663bd9d",
+        "237a49b5",
+        "e526bde5"
+      ],
+      "uniform": [
+        "0x1.d2690fb0331dcp-3",
+        "0x1.1bd24daf2935cp-3"
+      ]
+    },
+    {
+      "backend": "julia-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 1,
+      "block": 0,
+      "counter": [
+        "00000000",
+        "00000000",
+        "00000001",
+        "00000000"
+      ],
+      "key": [
+        "a0e79b25",
+        "420e20c0"
+      ],
+      "words": [
+        "298fe717",
+        "ce4d69ea",
+        "bebf8c60",
+        "de02fb5b"
+      ],
+      "uniform": [
+        "0x1.4c7f38be726b4p-3",
+        "0x1.7d7f18c1bc05fp-1"
+      ]
+    },
+    {
+      "backend": "julia-direct-ssa/0.1.0",
+      "seed": "00112233445566778899aabbccddeeff",
+      "replicate": 4294967297,
+      "block": 4294967296,
+      "counter": [
+        "00000000",
+        "00000001",
+        "00000001",
+        "00000001"
+      ],
+      "key": [
+        "a0e79b25",
+        "420e20c0"
+      ],
+      "words": [
+        "cab68185",
+        "e35b6754",
+        "d955aaa2",
+        "077efb92"
+      ],
+      "uniform": [
+        "0x1.956d030bc6b6dp-1",
+        "0x1.b2ab55440efdfp-1"
+      ]
+    }
+  ]
+}

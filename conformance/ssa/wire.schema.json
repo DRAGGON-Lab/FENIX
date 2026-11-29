@@ -1,0 +1,1280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PROPOSED P05 structural contracts",
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "id",
+        "revision",
+        "digest"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "0.4.0"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "compartment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "volume",
+        "unit"
+      ],
+      "properties": {
+        "volume": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "const": "L"
+        }
+      }
+    },
+    "addition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time",
+        "additions"
+      ],
+      "properties": {
+        "time": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "additions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "count"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content",
+        "digest"
+      ],
+      "properties": {
+        "content": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "schema_version",
+            "id",
+            "revision",
+            "compartment",
+            "states",
+            "parameters",
+            "reactions",
+            "capabilities"
+          ],
+          "properties": {
+            "kind": {
+              "const": "Design"
+            },
+            "schema_version": {
+              "const": "0.4.0"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "compartment": {
+              "$ref": "#/$defs/compartment"
+            },
+            "states": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "unit"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "unit": {
+                    "const": "molecule"
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "unit"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "unit": {
+                    "enum": [
+                      "events/s",
+                      "1/s"
+                    ]
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "reactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "reactants",
+                  "products",
+                  "microscopic_rate"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "reactants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "state",
+                        "count"
+                      ],
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                        },
+                        "count": {
+                          "const": 1
+                        }
+                      }
+                    },
+                    "minItems": 0
+                  },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "state",
+                        "count"
+                      ],
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                        },
+                        "count": {
+                          "const": 1
+                        }
+                      }
+                    },
+                    "minItems": 0
+                  },
+                  "microscopic_rate": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "capabilities": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ode",
+                "ssa"
+              ],
+              "properties": {
+                "ode": {
+                  "type": "boolean"
+                },
+                "ssa": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content",
+        "digest"
+      ],
+      "properties": {
+        "content": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "schema_version",
+            "id",
+            "revision",
+            "design",
+            "parameters",
+            "initial_counts",
+            "observables",
+            "interventions"
+          ],
+          "properties": {
+            "kind": {
+              "const": "Experiment"
+            },
+            "schema_version": {
+              "const": "0.4.0"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "design": {
+              "$ref": "#/$defs/source"
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "value"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "initial_counts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state",
+                  "count"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "observables": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "state"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                  }
+                }
+              },
+              "minItems": 0
+            },
+            "interventions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/addition"
+              },
+              "minItems": 0
+            }
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "time_unit",
+        "compartment",
+        "states",
+        "parameters",
+        "reactions",
+        "equations",
+        "observables",
+        "interventions",
+        "capabilities"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "0.4.0"
+        },
+        "time_unit": {
+          "const": "s"
+        },
+        "compartment": {
+          "$ref": "#/$defs/compartment"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "unit",
+              "initial_count"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "unit": {
+                "const": "molecule"
+              },
+              "initial_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "unit",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "unit": {
+                "enum": [
+                  "events/s",
+                  "1/s"
+                ]
+              },
+              "value": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "reactants",
+              "products",
+              "updates",
+              "microscopic_rate",
+              "deterministic_flux"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "reactants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "state",
+                    "count"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "count": {
+                      "const": 1
+                    }
+                  }
+                },
+                "minItems": 0
+              },
+              "products": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "state",
+                    "count"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "count": {
+                      "const": 1
+                    }
+                  }
+                },
+                "minItems": 0
+              },
+              "updates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "state",
+                    "delta"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "delta": {
+                      "enum": [
+                        -1,
+                        1
+                      ]
+                    }
+                  }
+                },
+                "minItems": 1
+              },
+              "microscopic_rate": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "deterministic_flux": {
+                "oneOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "parameter"
+                        ],
+                        "properties": {
+                          "parameter": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "parameter",
+                          "state"
+                        ],
+                        "properties": {
+                          "parameter": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "equations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "terms"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "reaction",
+                    "weight"
+                  ],
+                  "properties": {
+                    "reaction": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "weight": {
+                      "enum": [
+                        -1,
+                        1
+                      ]
+                    }
+                  }
+                },
+                "minItems": 0
+              }
+            }
+          },
+          "minItems": 0
+        },
+        "observables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              },
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+              }
+            }
+          },
+          "minItems": 0
+        },
+        "interventions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/addition"
+          },
+          "minItems": 0
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ode",
+            "ssa"
+          ],
+          "properties": {
+            "ode": {
+              "type": "boolean"
+            },
+            "ssa": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    "fir": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "provenance"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/model"
+        },
+        "provenance": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "design",
+                "experiment"
+              ],
+              "properties": {
+                "design": {
+                  "$ref": "#/$defs/source"
+                },
+                "experiment": {
+                  "$ref": "#/$defs/source"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "canonicalization_version",
+        "model"
+      ],
+      "properties": {
+        "domain": {
+          "const": "fenix.fir"
+        },
+        "canonicalization_version": {
+          "const": "0.4.0"
+        },
+        "model": {
+          "$ref": "#/$defs/model"
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "schema_version",
+        "profile",
+        "observation_times",
+        "replicate_count",
+        "max_events",
+        "root_seed"
+      ],
+      "properties": {
+        "kind": {
+          "const": "SSAExecutionSpec"
+        },
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "profile": {
+          "enum": [
+            "python-direct-ssa/0.1.0",
+            "julia-direct-ssa/0.1.0"
+          ]
+        },
+        "observation_times": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 1
+        },
+        "replicate_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "max_events": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "root_seed": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "schema_version",
+        "observation_times",
+        "state_ids",
+        "observable_ids",
+        "replicates"
+      ],
+      "properties": {
+        "kind": {
+          "const": "SSAResult"
+        },
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "observation_times": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 1
+        },
+        "state_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "minItems": 1
+        },
+        "observable_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "minItems": 0
+        },
+        "replicates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "counts",
+              "observables"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "counts": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "minItems": 1
+                },
+                "minItems": 1
+              },
+              "observables": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "minItems": 0
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "success": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "schema_version",
+        "status",
+        "sources",
+        "fir_digest",
+        "execution",
+        "backend",
+        "result_sha256",
+        "reaction_counts"
+      ],
+      "properties": {
+        "kind": {
+          "const": "SSARunManifest"
+        },
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "status": {
+          "const": "success"
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "design",
+            "experiment"
+          ],
+          "properties": {
+            "design": {
+              "$ref": "#/$defs/source"
+            },
+            "experiment": {
+              "$ref": "#/$defs/source"
+            }
+          }
+        },
+        "fir_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "execution": {
+          "$ref": "#/$defs/execution"
+        },
+        "backend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile",
+            "engine_build",
+            "numerical_environment",
+            "rng",
+            "rng_version",
+            "stream_policy"
+          ],
+          "properties": {
+            "profile": {
+              "enum": [
+                "python-direct-ssa/0.1.0",
+                "julia-direct-ssa/0.1.0"
+              ]
+            },
+            "engine_build": {
+              "type": "string",
+              "minLength": 1
+            },
+            "numerical_environment": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rng": {
+              "const": "philox4x32-10"
+            },
+            "rng_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stream_policy": {
+              "const": "fenix.p05.philox4x32-10.v1"
+            }
+          }
+        },
+        "result_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "reaction_counts": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "preflight-failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "schema_version",
+        "status",
+        "phase",
+        "category",
+        "sources",
+        "fir_digest",
+        "execution",
+        "backend",
+        "completed_replicates",
+        "failed_replicate",
+        "last_clock",
+        "applied_events"
+      ],
+      "properties": {
+        "kind": {
+          "const": "SSARunManifest"
+        },
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "status": {
+          "const": "failure"
+        },
+        "phase": {
+          "const": "preflight"
+        },
+        "category": {
+          "enum": [
+            "input",
+            "capability",
+            "source-identity"
+          ]
+        },
+        "sources": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "design",
+                "experiment"
+              ],
+              "properties": {
+                "design": {
+                  "$ref": "#/$defs/source"
+                },
+                "experiment": {
+                  "$ref": "#/$defs/source"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fir_digest": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/execution"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "backend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile",
+            "engine_build",
+            "numerical_environment",
+            "rng",
+            "rng_version",
+            "stream_policy"
+          ],
+          "properties": {
+            "profile": {
+              "enum": [
+                "python-direct-ssa/0.1.0",
+                "julia-direct-ssa/0.1.0"
+              ]
+            },
+            "engine_build": {
+              "type": "string",
+              "minLength": 1
+            },
+            "numerical_environment": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rng": {
+              "const": "philox4x32-10"
+            },
+            "rng_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stream_policy": {
+              "const": "fenix.p05.philox4x32-10.v1"
+            }
+          }
+        },
+        "completed_replicates": {
+          "const": 0
+        },
+        "failed_replicate": {
+          "const": null
+        },
+        "last_clock": {
+          "const": null
+        },
+        "applied_events": {
+          "const": null
+        }
+      }
+    },
+    "execution-failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "schema_version",
+        "status",
+        "phase",
+        "category",
+        "sources",
+        "fir_digest",
+        "execution",
+        "backend",
+        "completed_replicates",
+        "failed_replicate",
+        "last_clock",
+        "applied_events"
+      ],
+      "properties": {
+        "kind": {
+          "const": "SSARunManifest"
+        },
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "status": {
+          "const": "failure"
+        },
+        "phase": {
+          "const": "execution"
+        },
+        "category": {
+          "enum": [
+            "input",
+            "capability",
+            "source-identity",
+            "count-range",
+            "numerical-arithmetic",
+            "resource-exhaustion",
+            "rng-exhaustion"
+          ]
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "design",
+            "experiment"
+          ],
+          "properties": {
+            "design": {
+              "$ref": "#/$defs/source"
+            },
+            "experiment": {
+              "$ref": "#/$defs/source"
+            }
+          }
+        },
+        "fir_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "execution": {
+          "$ref": "#/$defs/execution"
+        },
+        "backend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile",
+            "engine_build",
+            "numerical_environment",
+            "rng",
+            "rng_version",
+            "stream_policy"
+          ],
+          "properties": {
+            "profile": {
+              "enum": [
+                "python-direct-ssa/0.1.0",
+                "julia-direct-ssa/0.1.0"
+              ]
+            },
+            "engine_build": {
+              "type": "string",
+              "minLength": 1
+            },
+            "numerical_environment": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rng": {
+              "const": "philox4x32-10"
+            },
+            "rng_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stream_policy": {
+              "const": "fenix.p05.philox4x32-10.v1"
+            }
+          }
+        },
+        "completed_replicates": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "failed_replicate": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_clock": {
+          "type": "number",
+          "minimum": 0
+        },
+        "applied_events": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        }
+      }
+    },
+    "manifest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/success"
+        },
+        {
+          "$ref": "#/$defs/preflight-failure"
+        },
+        {
+          "$ref": "#/$defs/execution-failure"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/design"
+    },
+    {
+      "$ref": "#/$defs/experiment"
+    },
+    {
+      "$ref": "#/$defs/fir"
+    },
+    {
+      "$ref": "#/$defs/identity"
+    },
+    {
+      "$ref": "#/$defs/execution"
+    },
+    {
+      "$ref": "#/$defs/result"
+    },
+    {
+      "$ref": "#/$defs/manifest"
+    }
+  ]
+}

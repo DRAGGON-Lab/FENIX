@@ -1,0 +1,51 @@
+name: Proposed P05 reference evidence
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/p05-reference.yml
+      - conformance/julia/**
+      - conformance/ssa/**
+      - packages/python/uv.lock
+      - spec/execution/proposals/ADR-P05.md
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/p05-reference.yml
+      - conformance/julia/**
+      - conformance/ssa/**
+      - packages/python/uv.lock
+      - spec/execution/proposals/ADR-P05.md
+
+permissions:
+  contents: read
+
+jobs:
+  references:
+    name: Independent P05 candidate references
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: '0.11.29'
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10.13'
+      - run: sha256sum --check conformance/ssa/SHA256SUMS
+      - run: python conformance/ssa/reference.py
+      - run: python conformance/ssa/audit.py
+      - run: uv sync --project packages/python --locked
+      - run: uv run --project packages/python --locked --offline python conformance/ssa/audit_wire.py
+      - run: node conformance/ssa/check_identity.cjs
+      - run: julia --project=conformance/julia -e 'using Pkg; Pkg.instantiate()'
+      - run: JULIA_PKG_OFFLINE=true julia --project=conformance/julia conformance/ssa/reference.jl
