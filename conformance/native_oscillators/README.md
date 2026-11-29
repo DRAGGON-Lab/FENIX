@@ -45,12 +45,13 @@ environment.
 ## Reproduce
 
 Install Python 3.12, uv and Julia 1.10.13. Use a clean Git checkout containing
-both native implementations and this integration gate. Download the [pinned
-P09 archive](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979)
-to `/tmp/fenix-p09-study.zip`. From the repository root, run the following
+both native implementations and this integration gate. From the repository
+root, use the shared command to download the pinned P09 archive from the
+versioned release and verify it against the accepted catalog. Run the
 installation commands in fresh directories.
 
 ```sh
+python3 scripts/download_p09_reference.py /tmp/fenix-p09-study.zip
 uv sync --project packages/python --locked
 uv sync --project conformance/oscillators --locked
 uv build --project packages/python --wheel --out-dir /tmp/fenix-p10-dist

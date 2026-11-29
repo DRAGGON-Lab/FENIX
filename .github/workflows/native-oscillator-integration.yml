@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   cross-language:
@@ -46,10 +45,8 @@ jobs:
           tar -xf /tmp/fenix-p10-julia.tar -C /tmp/fenix-p10-julia
           julia --startup-file=no --project=/tmp/fenix-p10-julia/conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
           julia --startup-file=no --project=/tmp/fenix-p10-julia/conformance/julia_ode -e 'using Fenix; @assert realpath(pathof(Fenix)) == "/tmp/fenix-p10-julia/packages/julia/src/Fenix.jl"'
-      - name: Download the original pinned P09 reference archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api repos/${{ github.repository }}/actions/artifacts/15156939979/zip > /tmp/fenix-p09-study.zip
+      - name: Download and verify the pinned P09 reference archive
+        run: python scripts/download_p09_reference.py /tmp/fenix-p09-study.zip
       - name: Stage the exact installed artifacts and portable fingerprints
         run: |
           mkdir /tmp/fenix-p10-install

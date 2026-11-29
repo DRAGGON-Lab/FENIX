@@ -103,12 +103,13 @@ and direct observable copies compare as binary64, including signed zero.
 Zero-time count-to-initial-count comparisons are numerical. JCS still
 normalizes signed zero for identity.
 
-To reproduce extraction and compare the retained bytes against the full
-[published P09 study artifact](https://github.com/DRAGGON-Lab/FENIX/actions/runs/45906236546/artifacts/15156939979),
-download the original ZIP and run from the repository root:
+To reproduce extraction and compare the retained bytes against the full P09
+study archive, run these commands from the repository root. The downloader
+verifies the versioned release asset against the accepted catalog.
 
 ```sh
-uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /path/to/p09-study.zip
+python3 scripts/download_p09_reference.py /tmp/p09-study.zip
+uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /tmp/p09-study.zip
 ```
 
 The checker verifies the ZIP and both gzip members before reselecting the four

@@ -114,9 +114,6 @@ jobs:
     name: P10 strict method study and pinned P09 comparisons
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -133,10 +130,8 @@ jobs:
       - run: uv sync --project conformance/oscillators --locked
       - run: uv sync --project packages/python --locked
       - run: julia --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
-      - name: Fetch the original P09 archive by exact artifact ID
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api repos/${{ github.repository }}/actions/artifacts/15156939979/zip > /tmp/p09-study.zip
+      - name: Download and verify the pinned P09 reference archive
+        run: python scripts/download_p09_reference.py /tmp/p09-study.zip
       - run: uv run --project conformance/oscillators --locked --offline python -m unittest discover -s conformance/oscillators/p10 -v
       - run: uv run --project conformance/oscillators --locked --offline python conformance/oscillators/p10/strict.py artifacts/p10-strict
       - run: uv run --project packages/python --locked --offline python spec/oscillators/check_reference_results.py --archive /tmp/p09-study.zip --report artifacts/p10-strict/p09-archive.json
