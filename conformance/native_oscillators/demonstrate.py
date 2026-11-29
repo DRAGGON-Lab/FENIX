@@ -72,21 +72,38 @@ def network(path, community):
         offset = np.array([delta[1], -delta[0]]) * 0.11
         axis.text(
             *(center + offset),
-            f"Signal {i + 1}" if community else f"Protein {i + 1}",
+            f"Signal {i + 1} repression" if community else f"Protein {i + 1}",
             ha="center",
             va="center",
             color=COLORS[i],
         )
-    axis.text(
-        0,
-        -0.2,
-        "Shared medium\nThree signals exchange with each strain"
-        if community
-        else "Three repression edges inside one cell",
-        ha="center",
-        va="center",
-        color="#394959",
-    )
+    if community:
+        medium = np.array((0, -0.2))
+        for point in points:
+            delta = point - medium
+            axis.annotate(
+                "",
+                xy=point - 0.28 * delta,
+                xytext=medium + 0.27 * delta,
+                arrowprops={"arrowstyle": "<->", "color": "#81939e", "linewidth": 1.1},
+            )
+        axis.text(
+            *medium,
+            "Shared medium\nSignal exchange",
+            ha="center",
+            va="center",
+            color="#394959",
+            bbox={"facecolor": "white", "edgecolor": "none"},
+        )
+    else:
+        axis.text(
+            0,
+            -0.2,
+            "Three repression edges inside one cell",
+            ha="center",
+            va="center",
+            color="#394959",
+        )
     axis.set_title("Three-strain oscillator" if community else "Single-cell oscillator")
     axis.set(xlim=(-2, 2), ylim=(-1.45, 1.45), aspect="equal")
     axis.axis("off")

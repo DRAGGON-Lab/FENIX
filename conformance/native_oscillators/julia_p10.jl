@@ -234,7 +234,7 @@ startswith(realpath(pathof(Fenix)), realpath(archive) * "/") ||
     error("P10 must load from the isolated Julia archive")
 if mode == "read"
     # This read-only process must fail if source-verified readback enters the solver.
-    @eval P10 solve_ode(::FIR, ::ODEExecutionSpec) = error("readback entered solve_ode")
+    P10.solve_ode(::P10.FIR, ::P10.ODEExecutionSpec) = error("readback entered solve_ode")
 end
 if mode == "catalog"
     audit_catalog(output, catalog)

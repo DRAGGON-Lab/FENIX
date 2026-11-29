@@ -359,7 +359,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     require(
         sys.prefix != sys.base_prefix
-        and Path(p10.__file__).resolve().is_relative_to(Path(sys.prefix)),
+        and Path(p10.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()),
         "P10 must load from the isolated wheel",
     )
     require(
