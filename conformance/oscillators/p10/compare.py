@@ -10,8 +10,8 @@ from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from itertools import pairwise
 from zipfile import ZipFile
 
-import numpy as np
 import jacobian
+import numpy as np
 from strict import HERE, inputs, reference, study, write_json
 
 SPEC = HERE.parents[2] / "spec/oscillators"
@@ -285,19 +285,52 @@ def max_gap(first, second):
     )
 
 
-def jacobians(sciml):
-    probes = json.loads((SPEC / "equation-probes.json").read_bytes())["cases"]
-    julia = {row["case"]: row for row in sciml["jacobians"]}
-    if len(julia) != len(sciml["jacobians"]) or set(julia) != {
+def indexed_probes(report, probes, backend):
+    indexed = {row["case"]: row for row in report["jacobians"]}
+    if len(indexed) != len(report["jacobians"]) or set(indexed) != {
         probe["id"] for probe in probes
     }:
-        raise ValueError("SciML Jacobian probes differ")
+        raise ValueError(f"{backend} Jacobian probes differ")
+    return indexed
+
+
+def jacobians(sciml, *, scipy=None):
+    probes = json.loads((SPEC / "equation-probes.json").read_bytes())["cases"]
+    julia = indexed_probes(sciml, probes, "SciML")
+    if scipy is not None:
+        python = indexed_probes(scipy, probes, "SciPy")
+        return compare_jacobians(
+            probes,
+            {
+                case["id"]: {"SciPy": python[case["id"]], "SciML": julia[case["id"]]}
+                for case in probes
+            },
+        )
     scipy_roles = {
         case["template"]: {
             label: state for state, label in case["reference_state_by_fir_id"].items()
         }
         for case in json.loads(CATALOG.read_bytes())["cases"]
     }
+    observed = {}
+    for case in probes:
+        _, jac = study.field(case)
+        mapping = scipy_roles[case["id"].removeprefix("asymmetric-")]
+        scipy_ids = [mapping[label] for label in study.labels(case)]
+        observed[case["id"]] = {
+            "SciPy": {
+                "row_state_ids": scipy_ids,
+                "column_state_ids": scipy_ids,
+                "matrix": jac(
+                    0, np.array(case["initial_counts"], dtype=float)
+                ).tolist(),
+            },
+            "SciML": julia[case["id"]],
+        }
+    return compare_jacobians(probes, observed)
+
+
+def compare_jacobians(probes, observed):
     rows = {}
     with localcontext() as ctx:
         ctx.prec, ctx.rounding = 160, ROUND_HALF_EVEN
@@ -307,19 +340,6 @@ def jacobians(sciml):
             coarse = centered(lifted, Decimal("1e-20"), 160)
             refined = centered(lifted, Decimal("1e-22"), 160)
             lower_precision = centered(lifted, Decimal("1e-22"), 80)
-            _, jac = study.field(case)
-            mapping = scipy_roles[case["id"].removeprefix("asymmetric-")]
-            scipy_ids = [mapping[label] for label in study.labels(case)]
-            observed = {
-                "SciPy": {
-                    "row_state_ids": scipy_ids,
-                    "column_state_ids": scipy_ids,
-                    "matrix": jac(
-                        0, np.array(case["initial_counts"], dtype=float)
-                    ).tolist(),
-                },
-                "SciML": julia[case["id"]],
-            }
             rows[case["id"]] = {
                 "row_state_ids": ids,
                 "column_state_ids": ids,
@@ -328,7 +348,7 @@ def jacobians(sciml):
                 "max_precision_gap": str(max_gap(refined, lower_precision)),
                 "backends": {
                     name: matrix | jacobian.compare(ids, refined, matrix)
-                    for name, matrix in observed.items()
+                    for name, matrix in observed[case["id"]].items()
                 },
             }
     return {
@@ -348,6 +368,21 @@ def report(folder, archive):
     ]
     if sciml["input_sha256"] != digest((folder / "inputs.json").read_bytes()):
         raise ValueError("SciML inputs fingerprint mismatch")
+
+    def read_trace(receipt, job):
+        raw = (folder / receipt["trace"]).read_bytes()
+        if digest(raw) != receipt["sha256"]:
+            raise ValueError("study trace fingerprint mismatch")
+        return trace(raw, job["columns"])
+
+    return {
+        "trajectory_limit": LIMIT,
+        "jacobians": jacobians(sciml),
+        "runs": compare_runs(plan, scipy["runs"] + sciml["runs"], archive, read_trace),
+    }
+
+
+def compare_runs(plan, receipts, archive, read_trace):
     protocol = json.loads((HERE.parent / "cases.json").read_bytes())["protocol"]
     catalog = json.loads(CATALOG.read_bytes())
     if digest(archive.read_bytes()) != catalog["source_artifact_sha256"]:
@@ -368,21 +403,16 @@ def report(folder, archive):
             )
 
     keyed = {(row["case"]["id"], row["setting"]): row for row in plan["runs"]}
-    recorded = {
-        (row["case"], row["setting"], row["method"])
-        for row in scipy["runs"] + sciml["runs"]
-    }
+    recorded = {(row["case"], row["setting"], row["method"]) for row in receipts}
     expected_rows = {
         (case, setting, method)
         for case, setting in keyed
         for method in ("DOP853", "Radau", "Tsit5", "Rodas5P")
     }
-    if recorded != expected_rows or len(scipy["runs"] + sciml["runs"]) != len(
-        expected_rows
-    ):
+    if recorded != expected_rows or len(receipts) != len(expected_rows):
         raise ValueError("missing, extra or duplicate method run")
     results = []
-    for receipt in scipy["runs"] + sciml["runs"]:
+    for receipt in receipts:
         job = keyed[receipt["case"], receipt["setting"]]
         case = job["case"]
         row = {"run": receipt, "role": job["role"]}
@@ -390,10 +420,7 @@ def report(folder, archive):
         if receipt["status"] != "PASS":
             row["status"] = "FAIL"
             continue
-        raw = (folder / receipt["trace"]).read_bytes()
-        if digest(raw) != receipt["sha256"]:
-            raise ValueError("study trace fingerprint mismatch")
-        grid, cells = trace(raw, job["columns"])
+        grid, cells = read_trace(receipt, job)
         if not np.array_equal(
             grid,
             np.arange(0, job["end_s"] + job["sample_step_s"] / 2, job["sample_step_s"]),
@@ -440,7 +467,7 @@ def report(folder, archive):
             and all(signal["status"] == "PASS" for signal in row["balance"].values())
         )
         row["status"] = "PASS" if passed else "FAIL"
-    return {"trajectory_limit": LIMIT, "jacobians": jacobians(sciml), "runs": results}
+    return results
 
 
 if __name__ == "__main__":
