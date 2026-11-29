@@ -9,7 +9,6 @@ const SINGLE = "repressilator.single_cell.v1"
 const COMMUNITY = "repressilator.three_strain.v1"
 const PYTHON_PROFILE = "python-scipy-oscillator-ode/0.1.0"
 const JULIA_PROFILE = "julia-sciml-oscillator-ode/0.1.0"
-const MAX_ITERS = 1_000_000
 const CONTRACTS = Dict(name => JSON.parsefile(joinpath(@__DIR__, "schemas",
                                "$name-oscillator.schema.json"))
                        for name in ("bioir", "fir", "ode-result", "run-manifest"))

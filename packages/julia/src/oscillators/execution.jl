@@ -1,3 +1,27 @@
+const DEFAULT_MAXITERS = 1_000_000
+
+"""P10 SciML settings with independent RHS and backend iteration budgets."""
+struct SciMLExecutionSpec{I<:Integer}
+    ode::ODEExecutionSpec
+    maxiters::I
+
+    function SciMLExecutionSpec(ode::ODEExecutionSpec; maxiters=DEFAULT_MAXITERS)
+        maxiters isa Integer && !(maxiters isa Bool) && 1 <= maxiters <= typemax(Int) ||
+            throw(Execution.ExecutionValidationError("EXECUTION_SPEC","/maxiters",
+                "require an exact integer in 1:typemax(Int)"))
+        new{typeof(maxiters)}(ode,maxiters)
+    end
+end
+
+SciMLExecutionSpec(; maxiters=DEFAULT_MAXITERS, kwargs...) =
+    SciMLExecutionSpec(ODEExecutionSpec(; kwargs...); maxiters)
+
+const _ExecutionSpec = Union{ODEExecutionSpec,SciMLExecutionSpec}
+_ode_spec(spec::ODEExecutionSpec) = spec
+_ode_spec(spec::SciMLExecutionSpec) = spec.ode
+_iteration_budget(::ODEExecutionSpec) = DEFAULT_MAXITERS
+_iteration_budget(spec::SciMLExecutionSpec) = spec.maxiters
+
 struct _Gate
     transcript::Int
     protein::Int
@@ -189,16 +213,17 @@ function _kernel(model,spec)
     (;rhs!,jac!,tgrad!,calls,fail)
 end
 
-function _sciml_solve(problem,spec)
+function _sciml_solve(problem,settings,solve=SciMLBase.solve)
+    spec = _ode_spec(settings)
     algorithm = spec.method == "Tsit5" ? OrdinaryDiffEqTsit5.Tsit5() : OrdinaryDiffEqRosenbrock.Rodas5P()
-    SciMLBase.solve(problem,algorithm; reltol=spec.rtol,abstol=spec.atol,dtmax=spec.max_step,
+    solve(problem,algorithm; reltol=spec.rtol,abstol=spec.atol,dtmax=spec.max_step,
         saveat=collect(spec.time_grid),save_start=first(spec.time_grid)==0.0,
         save_end=true,save_everystep=false,dense=false,adaptive=true,dt=nothing,force_dtmin=false,
-        maxiters=MAX_ITERS,callback=nothing)
+        maxiters=_iteration_budget(settings),callback=nothing)
 end
 
 """Solve the validated FIR on the requested grid using Tsit5 or Rodas5P."""
-solve_ode(fir::FIR,spec::ODEExecutionSpec) = _solve_ode(fir,spec,_sciml_solve)
+solve_ode(fir::FIR,spec::_ExecutionSpec) = _solve_ode(fir,spec,_sciml_solve)
 
 function _samples(result,grid,dimension,fail)
     SciMLBase.successful_retcode(result.retcode) || fail("INTEGRATION_FAILURE","backend returned $(result.retcode)")
@@ -216,7 +241,8 @@ function _samples(result,grid,dimension,fail)
     Tuple(Tuple(row) for row in result.u)
 end
 
-function _solve_ode(fir::FIR,spec::ODEExecutionSpec,backend)
+function _solve_ode(fir::FIR,settings::_ExecutionSpec,backend)
+    spec = _ode_spec(settings)
     model = normalized_model(fir)
     kernel = _kernel(model,spec)
     spec.profile == "ode" || kernel.fail("UNSUPPORTED_PROFILE","P10 supports deterministic ode only")
@@ -229,7 +255,7 @@ function _solve_ode(fir::FIR,spec::ODEExecutionSpec,backend)
         f = SciMLBase.ODEFunction{true}(kernel.rhs!;jac=kernel.jac!,tgrad=kernel.tgrad!)
         problem = SciMLBase.ODEProblem(f,initial,(0.0,last(spec.time_grid)))
         solution = try
-            backend(problem,spec)
+            backend(problem,settings)
         catch error
             if error isa SingularException || error isa OverflowError
                 kernel.fail("INTEGRATION_FAILURE",sprint(showerror,error);cause=error)
@@ -244,7 +270,7 @@ function _solve_ode(fir::FIR,spec::ODEExecutionSpec,backend)
     observed = Tuple(Tuple(row[i] for i in columns) for row in states)
     (; times=spec.time_grid,state_ids=Tuple(s["id"] for s in declarations),state_values=states,
        observable_ids=Tuple(o["id"] for o in observations),observable_values=observed,
-       fir_digest=digest(fir),spec,nfev=kernel.calls[],njev,nw)
+       fir_digest=digest(fir),spec=settings,nfev=kernel.calls[],njev,nw)
 end
 
 function _observable_columns(model)

@@ -128,10 +128,11 @@ function from_json(::Type{RunRecord},raw_result,raw_manifest;experiment::Experim
     _read_record(raw_result,raw_manifest;experiment,expected_manifest_sha256)
 end
 
-function _backend_record(spec,trajectory)
+function _backend_record(settings,trajectory)
+    spec = _ode_spec(settings)
     versions = Dict(Execution._backend_versions())
     options = Results._julia_options(spec.time_grid)
-    options["maxiters"] = MAX_ITERS
+    options["maxiters"] = _iteration_budget(settings)
     options["jacobian"] = "state_dependent_exact_inplace"
     Dict("profile"=>JULIA_PROFILE,
          "solver"=>Dict("name"=>"SciMLBase.solve","method"=>spec.method,"options"=>options),
@@ -141,12 +142,13 @@ function _backend_record(spec,trajectory)
          "evaluations"=>Dict("njev"=>trajectory.njev,"nw"=>trajectory.nw))
 end
 
-function _capture(experiment,spec;build_id=nothing,compile=compile_experiment,solve=solve_ode)
+function _capture(experiment,settings;build_id=nothing,compile=compile_experiment,solve=solve_ode)
     _need(build_id === nothing || build_id isa String && !isempty(build_id) && isvalid(build_id),
           "SCHEMA","/producer/build_id")
     start_wall,start_ns = Results._utc_now(),time_ns()
     fir = compile(experiment)
-    trajectory = solve(fir,spec)
+    trajectory = solve(fir,settings)
+    spec = _ode_spec(settings)
     fir_digest = trajectory.fir_digest
     result = Dict{String,Any}("kind"=>"ODEResult","schema_version"=>VERSION_P10,"fir_digest"=>fir_digest,
         "time_unit"=>"s","times"=>trajectory.times,"state_values"=>trajectory.state_values,
@@ -166,9 +168,9 @@ function _capture(experiment,spec;build_id=nothing,compile=compile_experiment,so
         "integration"=>(iszero(last(spec.time_grid)) ? "skipped_zero_grid" : "performed"),
         "output"=>Dict("schema_version"=>VERSION_P10,"media_type"=>"application/json","encoding"=>"utf-8","sha256"=>checksum),
         "producer"=>Dict("name"=>"Fenix","version"=>string(pkgversion(parentmodule(@__MODULE__))),"build_id"=>build_id),
-        "backend"=>_backend_record(spec,trajectory))
+        "backend"=>_backend_record(settings,trajectory))
     _record(result_text,_emit(manifest),experiment,fir)
 end
 
 """Compile and solve once, then validate and capture the transport record."""
-run_experiment(experiment::Experiment,spec::ODEExecutionSpec;build_id=nothing) = _capture(experiment,spec;build_id)
+run_experiment(experiment::Experiment,spec::_ExecutionSpec;build_id=nothing) = _capture(experiment,spec;build_id)

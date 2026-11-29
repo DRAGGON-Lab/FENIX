@@ -8,7 +8,7 @@ import ..Execution: ODEExecutionSpec
 using LinearAlgebra: SingularException
 
 export Design, Experiment, FIR, ODEResult, RunManifest, RunRecord, ValidationError,
-       ODEExecutionSpec, from_content, replace_content, from_json, to_dict, to_json,
+       ODEExecutionSpec, SciMLExecutionSpec, from_content, replace_content, from_json, to_dict, to_json,
        digest, reference, normalized_model, model_bytes, identity_bytes, compile_experiment,
        solve_ode, run_experiment, result_bytes, manifest_bytes
 

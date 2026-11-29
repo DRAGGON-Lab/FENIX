@@ -225,6 +225,90 @@ function execution_category(call)
     end
 end
 
+@testset "Backend-specific relative tolerance floor" begin
+    floor = 100 * eps(Float64)
+    result = read(joinpath(EXAMPLES,"single-cell","zero-grid.result.json"))
+    for language in ("python","julia"), rtol in (floor,prevfloat(floor))
+        manifest = O._decode(read(joinpath(EXAMPLES,"single-cell",
+            "zero-grid.$language.manifest.json")),:manifest)
+        manifest["execution"]["rtol"] = rtol
+        encoded = O._emit(manifest)
+        readback() = from_json(RunRecord,result,encoded;experiment=SINGLE_EXPERIMENT)
+        if language == "python" && rtol < floor
+            @test error_pair(readback) == ("SCHEMA","/execution/rtol")
+        else
+            @test manifest_bytes(readback()) == codeunits(encoded)
+        end
+    end
+end
+
+@testset "P10 SciML iteration budgets" begin
+    maxiters(record) = to_dict(record.manifest)["backend"]["solver"]["options"]["maxiters"]
+    grid = [0.0,5.0,10.0]
+    default = SciMLExecutionSpec(time_grid=grid,method="Tsit5",rtol=1e-8,atol=1e-8,
+                                 max_step=5.0,max_nfev=50_000)
+    @test default.maxiters === 1_000_000
+    for invalid in (0,-1,1.5,1.0,true,big(typemax(Int))+1)
+        error = try
+            SciMLExecutionSpec(default.ode;maxiters=invalid)
+        catch failure
+            failure
+        end
+        @test error isa Fenix.Execution.ExecutionValidationError
+        @test error.path == "/maxiters"
+    end
+    for method in ("Tsit5","Rodas5P")
+        ode = settings(grid,method)
+        baseline = run_experiment(SINGLE_EXPERIMENT,ode)
+        @test maxiters(baseline) == 1_000_000
+        low = SciMLExecutionSpec(ode;maxiters=1)
+        attempts = Ref(0)
+        short_solve(fir,spec) = (attempts[] += 1; solve_ode(fir,spec))
+        failure = try
+            O._capture(SINGLE_EXPERIMENT,low;solve=short_solve)
+        catch error
+            error
+        end
+        @test failure isa Fenix.Execution.ODEExecutionError
+        @test failure.category == "INTEGRATION_FAILURE"
+        @test occursin("MaxIters",failure.message)
+        @test attempts[] == 1
+        @test_throws Fenix.Execution.ODEExecutionError run_experiment(SINGLE_EXPERIMENT,low)
+
+        cap = UInt32(137)
+        spec = SciMLExecutionSpec(ode;maxiters=cap)
+        seen = Ref(0)
+        function forward(problem,algorithm;maxiters,kwargs...)
+            @test maxiters === cap
+            @test nameof(typeof(algorithm)) == Symbol(method)
+            seen[] += 1
+            SciMLBase.solve(problem,algorithm;maxiters,kwargs...)
+        end
+        probe(problem,spec) = O._sciml_solve(problem,spec,forward)
+        @test O._solve_ode(SINGLE_FIR,spec,probe).spec === spec
+        @test seen[] == 1
+        record = run_experiment(SINGLE_EXPERIMENT,spec)
+        @test maxiters(record) == cap
+        @test to_dict(record.manifest)["execution"]["max_nfev"] == ode.max_nfev
+        @test to_dict(record.result) == to_dict(baseline.result)
+        @test to_dict(record.result)["fir_digest"] == digest(SINGLE_FIR)
+        verified = from_json(RunRecord,result_bytes(record),manifest_bytes(record);experiment=SINGLE_EXPERIMENT)
+        @test manifest_bytes(verified) == manifest_bytes(record)
+        @test maxiters(verified) == cap
+        @test execution_category(() -> run_experiment(SINGLE_EXPERIMENT,
+            SciMLExecutionSpec(settings(grid,method;budget=1);maxiters=cap))) == "WORK_LIMIT"
+
+        large = big(2)^53+1
+        if large <= typemax(Int)
+            record = run_experiment(SINGLE_EXPERIMENT,SciMLExecutionSpec(ode;maxiters=large))
+            @test maxiters(record) == large
+            verified = from_json(RunRecord,result_bytes(record),manifest_bytes(record);experiment=SINGLE_EXPERIMENT)
+            @test manifest_bytes(verified) == manifest_bytes(record)
+            @test maxiters(verified) == large
+        end
+    end
+end
+
 @testset "Native callbacks, stage domain and failure before receipt" begin
     for (fir,dimension,sensing) in ((SINGLE_FIR,6,"p3"),(COMMUNITY_FIR,18,"a13"))
         spec = settings([0.0,5.0],"Rodas5P")

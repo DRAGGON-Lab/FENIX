@@ -99,11 +99,11 @@ function authored_sources(template,control)
     design,from_content(Experiment,experiment_content;design)
 end
 
-function export_case(template,output,control="primary")
+function export_case(template,output,control="primary"; budget...)
     design,experiment = authored_sources(template,control)
     method = template == :single_cell ? "Tsit5" : "Rodas5P"
-    spec = ODEExecutionSpec(time_grid=collect(0.0:5.0:80_000.0),method=method,
-                            rtol=1e-8,atol=1e-9,max_step=5.0,max_nfev=2_000_000)
+    spec = SciMLExecutionSpec(time_grid=collect(0.0:5.0:80_000.0),method=method,
+                            rtol=1e-8,atol=1e-9,max_step=5.0,max_nfev=2_000_000; budget...)
     run = run_experiment(experiment,spec)
     # Read back exact source documents and verify the result and manifest bytes.
     local_design = from_json(Design,to_json(design))
@@ -126,4 +126,19 @@ function export_case(template,output,control="primary")
     println("Verified P10 export: ",output)
 end
 
-export_case(template) = throw(ArgumentError("supply a new output directory and an optional control"))
+function export_case_cli(template,args)
+    positional = copy(args)
+    index = findfirst(==("--maxiters"),positional)
+    if index === nothing
+        budget = (;)
+    else
+        index < length(positional) || throw(ArgumentError("--maxiters requires an integer"))
+        limit = tryparse(Int,positional[index+1])
+        limit === nothing && throw(ArgumentError("--maxiters requires a positive native integer"))
+        budget = (; maxiters=limit)
+        deleteat!(positional,index:index+1)
+    end
+    1 <= length(positional) <= 2 && all(arg -> !startswith(arg,"--"),positional) ||
+        throw(ArgumentError("usage: OUTPUT [CONTROL] [--maxiters INTEGER]"))
+    export_case(template,positional...; budget...)
+end

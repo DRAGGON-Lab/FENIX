@@ -372,8 +372,9 @@ using Fenix.Oscillators
 design = from_json(Design, read("design.json"))
 experiment = from_json(Experiment, read("experiment.json"); design)
 fir = compile_experiment(experiment)
-spec = ODEExecutionSpec(time_grid=[-0.0, 5.0, 10.0], method="Rodas5P",
-                        rtol=1e-8, atol=1e-9, max_step=5.0, max_nfev=2_000_000)
+spec = SciMLExecutionSpec(time_grid=[-0.0, 5.0, 10.0], method="Rodas5P",
+                           rtol=1e-8, atol=1e-9, max_step=5.0, max_nfev=2_000_000,
+                           maxiters=250_000)
 run = run_experiment(experiment, spec)
 verified = from_json(RunRecord, result_bytes(run), manifest_bytes(run); experiment)
 samples = to_dict(verified.result)
@@ -389,8 +390,14 @@ checks a result's mathematical alignment with that FIR.
 
 `solve_ode(fir, spec)` returns immutable time, state and observable
 values with evaluation counters. Both Tsit5 and Rodas5P receive the
-native in-place Jacobian and autonomous zero time derivative. The Julia
-capture profile records `maxiters=1_000_000`. The solver starts at zero
+native in-place Jacobian and autonomous zero time derivative.
+`SciMLExecutionSpec` accepts the usual ODE settings as keywords or an
+existing `ODEExecutionSpec` as its first argument. `maxiters` defaults to
+`1_000_000`, including when passing `ODEExecutionSpec` directly. Supply an
+exact positive integer through `typemax(Int)` to set SciML's iteration
+limit. The manifest records the configured value, and `max_nfev`
+independently limits RHS work. Iteration exhaustion aborts the single
+solver attempt before a success record can be captured. The solver starts at zero
 seconds and returns the requested grid, including late first samples and
 the requested start-time sign. A zero-only grid bypasses SciML. Stage,
 work-limit, nonfinite arithmetic, and returned-grid/count failures
@@ -400,7 +407,8 @@ abort before capture.
 `RunRecord` recompiles once without solving. It accepts both P10
 backend profiles and an optional `expected_manifest_sha256` for a
 trusted manifest checksum. The record retains original result and
-manifest bytes, including signed zero and portable integer counters.
+manifest bytes, including signed zero and exact positive integer budget
+tokens, even if a recorded budget exceeds this runtime's execution range.
 `ValidationError` exposes `category` and zero-based JSON Pointer `path`.
 Execution uses `Fenix.Execution.ODEExecutionError`.
 
@@ -413,6 +421,9 @@ either example with the locked project and a fresh output directory.
 julia --project=conformance/julia_ode -e 'using Pkg; Pkg.instantiate()'
 JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/single_cell.jl single-cell-export
 JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl three-strain-export
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/single_cell.jl single-cell-low-gain low-gain
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl three-strain-low-gain low-gain
+JULIA_PKG_OFFLINE=true julia --project=conformance/julia_ode packages/julia/examples/oscillators/three_strain.jl broken-export broken-communication --maxiters 1500000
 ```
 
 The scripts use only the package and can also run with
