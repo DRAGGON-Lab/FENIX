@@ -38,6 +38,8 @@ The SciML method settings include `maxiters=1_000_000`.
 
 This ratifies the specification and reference obligations. The historical
 proposal and evidence receipts retain their original bytes and status labels.
+The [live specification index](../../spec/README.md) points to this decision
+for current approval status.
 Native implementation, installed reciprocal readback, numerical conformance,
 integration and human acceptance remain outstanding on
 [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).

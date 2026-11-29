@@ -50,11 +50,14 @@ exchange. Candidate parameters/thresholds, independent references, complete wire
 formats and native implementation remain separate gates; see the
 [ratification record](../docs/verification/p09-math-ratification.md).
 
-The [P10 oscillator wire design](oscillators/ADR-P10.md) is **PROPOSED** for #84.
-It makes version, role-binding, FIR identity and multi-state result choices
-reviewable without changing existing contracts or native capabilities. Its
-[review plan](oscillators/wire-review-plan.md) is not a frozen fixture catalog.
-The [candidate structural schemas and literal examples](oscillators/examples/README.md)
-are now reviewable; complete raw/binding/identity/rejection catalogs, independent
-mathematical/byte checks and PI ratification remain required before native
-implementation.
+The [bounded P10 ratification record](../docs/verification/p10-ratification.md)
+is the current status for #84. It ratifies the two oscillator wire and identity
+contracts, the fixed catalog and the native numerical criteria at reviewed
+revision `6cb66ff9cb4b884706b3ba7fe760b1f198212023`.
+
+The [oscillator ADR](oscillators/ADR-P10.md), [decision packet](oscillators/decision-packet.md)
+and [strict study receipt](../conformance/oscillators/p10/README.md) retain their
+reviewed bytes and proposal labels as historical records. Use the ratification
+record for the approved scope and the remaining gates. Native implementation,
+installed conformance and human acceptance are tracked on
+[#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
