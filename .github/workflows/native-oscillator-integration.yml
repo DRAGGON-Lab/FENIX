@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'
@@ -47,15 +49,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api repos/${{ github.repository }}/actions/artifacts/15156939979/zip > /tmp/fenix-p09-study.zip
-      - name: Record installed artifact fingerprints
+      - name: Stage the exact installed artifacts and portable fingerprints
         run: |
-          sha256sum /tmp/fenix-p10-dist/*.whl /tmp/fenix-p10-julia.tar /tmp/fenix-p10-runtime.txt \
-            > /tmp/fenix-p10-install-sha256.txt
+          mkdir /tmp/fenix-p10-install
+          cp /tmp/fenix-p10-dist/*.whl /tmp/fenix-p10-julia.tar /tmp/fenix-p10-runtime.txt /tmp/fenix-p10-install/
+          cd /tmp/fenix-p10-install
+          sha256sum *.whl fenix-p10-julia.tar fenix-p10-runtime.txt > SHA256SUMS
       - name: Execute both installed packages and the independent comparisons offline
         run: |
           sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" env \
             HOME="$HOME" PATH="$PATH" JULIA_DEPOT_PATH=/tmp/fenix-p10-depot \
-            FENIX_INSTALL_FINGERPRINTS=/tmp/fenix-p10-install-sha256.txt \
+            FENIX_INSTALL_ARTIFACTS=/tmp/fenix-p10-install \
             bash conformance/native_oscillators/run.sh \
             /tmp/fenix-p10-wheel/bin/python "$(command -v julia)" /tmp/fenix-p10-julia \
             "$PWD/packages/python/.venv/bin/python" "$PWD/conformance/oscillators/.venv/bin/python" \

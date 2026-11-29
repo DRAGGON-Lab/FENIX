@@ -65,7 +65,7 @@ for filename in Project.toml Manifest.toml; do
     cmp "$root/conformance/julia_ode/$filename" "$sciml/$filename"
     cp "$sciml/$filename" "$output/julia-lock/"
 done
-if [ -n "${FENIX_INSTALL_FINGERPRINTS:-}" ]; then
-    cp "$FENIX_INSTALL_FINGERPRINTS" "$output/install-sha256.txt"
+if [ -n "${FENIX_INSTALL_ARTIFACTS:-}" ]; then
+    cp -R "$FENIX_INSTALL_ARTIFACTS" "$output/install"
 fi
 "$check_python" "$scripts/inventory.py" "$output" "$revision"
