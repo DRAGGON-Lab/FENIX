@@ -35,3 +35,33 @@ function load_witness()
     fir = SSA.read_fir(JSON.json(witness["fir"]); design, experiment)
     witness, design, experiment, fir
 end
+
+const REPLICATES = 32768
+registered_cases() = [catalog("cases.json")["cases"]; catalog("competition.json")]
+
+function case_execution(case, profile=SSA.PROFILE)
+    seed = bytes2hex(sha256("fenix.p05.conformance.seed.v1\0" * case["id"])[1:16])
+    absorption = case["id"] == "absorption"
+    SSA.SSAExecutionSpec(case["observation_times"], absorption ? 1 : REPLICATES,
+                         absorption ? 0 : 10000, seed; profile)
+end
+
+function witness_receipt(kind, name, route, expected, observed)
+    path = get(ENV, "FENIX_SSA_WITNESSES", "")
+    isempty(path) && return
+    open(path, "a") do io
+        println(io, JSON.json(Dict("kind" => kind, "id" => name, "route" => route,
+                                   "expected" => expected, "observed" => observed)))
+    end
+end
+
+function rejection_route(name)
+    (endswith(name, "count") || endswith(name, "count-token")) && return "read_experiment"
+    name in ("birth-at-count-limit", "conversion-at-product-limit", "addition-overflow",
+             "total-overflow", "waiting-time-overflow") && return "solve_ssa"
+    name in ("no-propensity-from-ode", "p08-ssa-ineligible", "p10-ssa-ineligible") &&
+        return "solve_ssa and read_fir"
+    name in ("unsupported-intervention", "duplicate-addition-time") && return "Experiment"
+    get(Dict("growth" => "Design", "truncated-replicates" => "read_run_record",
+             "rng-wrap" => "Philox stream"), name, "read_fir")
+end

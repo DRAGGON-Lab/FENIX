@@ -1,7 +1,6 @@
 include("support.jl")
 using Statistics
 
-const REPLICATES = 32768
 const FAMILY_SIZE = 38
 
 function compare(samples, mass)
@@ -82,18 +81,25 @@ function compare_case(case, replicas)
     comparisons
 end
 
-function study(directory, revision)
+function study(directory, revision; export_inputs=false)
     mkdir(directory)
-    cases = [catalog("cases.json")["cases"]; catalog("competition.json")]
     outcomes = Dict{String,Any}[]
-    for case in cases
+    for case in registered_cases()
         name = case["id"]
-        seed = bytes2hex(sha256("fenix.p05.conformance.seed.v1\0" * name)[1:16])
         design, experiment = case_sources(case)
         fir = SSA.compile_experiment(design, experiment)
-        absorption = name == "absorption"
-        spec = SSA.SSAExecutionSpec(case["observation_times"], absorption ? 1 : REPLICATES,
-                                    absorption ? 0 : 10000, seed)
+        spec = case_execution(case)
+        if export_inputs
+            for (suffix, raw) in (
+                ("design.json", SSA.to_json(design)),
+                ("experiment.json", SSA.to_json(experiment)),
+                ("execution.json", SSA.to_json(spec)),
+                ("fir.json", SSA.to_json(fir)),
+                ("fir.jcs", SSA.identity_bytes(fir)),
+            )
+                write(joinpath(directory, "$name.$suffix"), raw)
+            end
+        end
         record = SSA.run_experiment(design, experiment, spec)
         manifest = JSON.parse(record.manifest)
         write(joinpath(directory, name * ".manifest.json"), record.manifest)
@@ -127,5 +133,7 @@ function study(directory, revision)
     @assert total == 19 && all(row -> row["status"] == "PASS", outcomes)
 end
 setprecision(BigFloat, 256) do
-    study(ARGS[1], ARGS[2])
+    length(ARGS) == 2 || length(ARGS) == 3 && ARGS[3] == "--export-inputs" ||
+        error("usage: study.jl OUTPUT REVISION [--export-inputs]")
+    study(ARGS[1], ARGS[2]; export_inputs=length(ARGS) == 3)
 end

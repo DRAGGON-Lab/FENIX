@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import statistics
-import sys
 from collections import Counter
 from decimal import Decimal, localcontext
 from pathlib import Path
@@ -176,23 +176,37 @@ def cases() -> list[dict[str, Any]]:
     return [*load("cases.json")["cases"], competition]
 
 
-def study(target: Path, revision: str) -> None:
+def execution(case: dict[str, Any], profile: str = PROFILE) -> ssa.SSAExecutionSpec:
+    seed = hashlib.sha256(
+        b"fenix.p05.conformance.seed.v1\0" + case["id"].encode("ascii")
+    ).hexdigest()[:32]
+    absorption = case["id"] == "absorption"
+    return ssa.SSAExecutionSpec(
+        case["observation_times"],
+        1 if absorption else REPLICATES,
+        0 if absorption else 10_000,
+        seed,
+        profile=profile,
+    )
+
+
+def study(target: Path, revision: str, *, export_inputs: bool = False) -> None:
     target.mkdir()
     report: list[dict[str, Any]] = []
     for case in cases():
         name = case["id"]
-        seed = hashlib.sha256(
-            b"fenix.p05.conformance.seed.v1\0" + name.encode()
-        ).hexdigest()[:32]
-        absorption = name == "absorption"
         design, experiment = sources(case)
         fir = ssa.compile_experiment(design, experiment)
-        spec = ssa.SSAExecutionSpec(
-            case["observation_times"],
-            1 if absorption else REPLICATES,
-            0 if absorption else 10_000,
-            seed,
-        )
+        spec = execution(case)
+        if export_inputs:
+            for suffix, raw in (
+                ("design.json", design.to_json()),
+                ("experiment.json", experiment.to_json()),
+                ("execution.json", json.dumps(spec.to_dict()).encode()),
+                ("fir.json", fir.to_json()),
+                ("fir.jcs", fir.identity_bytes),
+            ):
+                (target / f"{name}.{suffix}").write_bytes(raw)
         record = ssa.run_experiment(design, experiment, spec)
         (target / f"{name}.manifest.json").write_bytes(record.manifest_bytes)
         payload = record.result_bytes
@@ -248,4 +262,9 @@ def study(target: Path, revision: str) -> None:
 
 
 if __name__ == "__main__":
-    study(Path(sys.argv[1]), sys.argv[2])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", type=Path)
+    parser.add_argument("revision")
+    parser.add_argument("--export-inputs", action="store_true")
+    args = parser.parse_args()
+    study(args.target, args.revision, export_inputs=args.export_inputs)

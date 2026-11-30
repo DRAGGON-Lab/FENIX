@@ -9,8 +9,10 @@ import math
 import unittest
 from collections.abc import Iterator
 from typing import Any
+from unittest.mock import patch
 
 from study import FIXTURES, load, sources
+from witness import witness
 
 from fenix import ssa
 from fenix.execution import ODEExecutionSpec, solve_ode
@@ -208,24 +210,67 @@ class P05Tests(unittest.TestCase):
             failed,
         )
 
+    def test_preflight_environment_replay_is_producer_scoped(self) -> None:
+        inputs = {
+            "design_raw": self.design.to_json(),
+            "experiment_raw": self.experiment.to_json(),
+            "execution_raw": json.dumps(self.spec.to_dict()).encode(),
+        }
+        with patch(
+            "fenix.ssa._records._binary64_environment",
+            side_effect=ssa.SSAError("capability", "test binary64 failure"),
+        ) as environment:
+            record = ssa.run_experiment_json(**inputs)
+            self.assertEqual(record.manifest["category"], "capability")
+            self.assertEqual(
+                ssa.read_preflight_record(record.manifest_bytes, **inputs), record
+            )
+            self.assertEqual(environment.call_count, 2)
+
+            foreign = record.manifest
+            profile = "julia-direct-ssa/0.1.0"
+            foreign["backend"]["profile"] = foreign["execution"]["profile"] = profile
+            foreign_inputs = inputs | {
+                "execution_raw": json.dumps(foreign["execution"]).encode()
+            }
+            with self.assertRaises(ssa.SSAError):
+                ssa.read_preflight_record(json.dumps(foreign), **foreign_inputs)
+            self.assertEqual(environment.call_count, 2)
+
+            malformed = inputs | {"design_raw": b"!"}
+            failure = ssa.run_experiment_json(**malformed)
+            self.assertEqual(
+                ssa.read_preflight_record(failure.manifest_bytes, **malformed), failure
+            )
+            self.assertEqual(environment.call_count, 2)
+
     def test_rng_and_exact_selection(self) -> None:
         vectors = load("rng-vectors.json")
-        for row in vectors["published"]:
+        for i, row in enumerate(vectors["published"]):
             a, b, c, d = (int(x, 16) for x in row["counter"])
             k0, k1 = (int(x, 16) for x in row["key"])
-            self.assertEqual(
-                _philox((a, b, c, d), (k0, k1)), tuple(int(x, 16) for x in row["words"])
-            )
-        for row in vectors["streams"]:
+            observed = [f"{n:08x}" for n in _philox((a, b, c, d), (k0, k1))]
+            witness("philox", f"published-{i}", "Philox block", row["words"], observed)
+            self.assertEqual(observed, row["words"])
+        for i, row in enumerate(vectors["streams"]):
             if row["backend"] != self.spec.profile:
                 continue
             key = _key(row["seed"], row["backend"])
-            self.assertEqual(key, tuple(int(x, 16) for x in row["key"]))
+            a, b, c, d = (int(x, 16) for x in row["counter"])
             stream = _Stream(key, row["replicate"])
             stream.block = row["block"]
-            self.assertEqual(
-                [stream.draw(), stream.draw()], list(map(float.fromhex, row["uniform"]))
-            )
+            expected = {
+                "key": row["key"],
+                "words": row["words"],
+                "uniform": list(map(float.fromhex, row["uniform"])),
+            }
+            observed_stream = {
+                "key": [f"{n:08x}" for n in key],
+                "words": [f"{n:08x}" for n in _philox((a, b, c, d), key)],
+                "uniform": [stream.draw(), stream.draw()],
+            }
+            witness("philox", f"stream-{i}", "Philox stream", expected, observed_stream)
+            self.assertEqual(expected, observed_stream)
         stream = _Stream((0, 0), 0)
         stream.block = MAX_U64
         self.assertTrue(0 < stream.draw() < 1 and 0 < stream.draw() < 1)
@@ -236,10 +281,13 @@ class P05Tests(unittest.TestCase):
                 _units(float.fromhex(value) if isinstance(value, str) else float(value))
                 for value in row["rates"]
             ]
-            self.assertEqual(
-                _select(hazards, sum(hazards), float.fromhex(row["uniform"])),
-                row["index"],
+            observed_index = _select(
+                hazards, sum(hazards), float.fromhex(row["uniform"])
             )
+            witness(
+                "selection", row["id"], "exact selector", row["index"], observed_index
+            )
+            self.assertEqual(observed_index, row["index"])
 
     def test_boundary_witnesses(self) -> None:
         for row in load("controls.json")["boundary"]:
@@ -282,26 +330,52 @@ class P05Tests(unittest.TestCase):
                 if row["action"] in ("resource-exhaustion", "numerical-arithmetic"):
                     with self.assertRaises(ssa.SSAExecutionError) as error:
                         _replicate(kernel, spec, 0, draw)
-                    self.assertEqual(error.exception.category, row["action"])
-                    self.assertEqual(len(drawn), 1)
+                    expected_failure = {
+                        "category": row["action"],
+                        "draws": 1,
+                        "clock": now,
+                    }
+                    observed_failure = {
+                        "category": error.exception.category,
+                        "draws": len(drawn),
+                        "clock": error.exception.last_clock,
+                    }
+                    witness(
+                        "boundary",
+                        name,
+                        "scripted replicate",
+                        expected_failure,
+                        observed_failure,
+                    )
+                    self.assertEqual(expected_failure, observed_failure)
                     continue
                 counts, events = _replicate(kernel, spec, 0, draw)
                 action = row["action"]
                 expected = 0 if action.startswith("react") or initial == 0 else initial
                 if action.startswith("add"):
                     expected += 2
-                self.assertEqual(counts[0], (expected,))
-                self.assertEqual(
-                    len(drawn),
-                    row["wait_draws"]
+                expected_boundary = {
+                    "first_count": expected,
+                    "draws": row["wait_draws"]
                     + row["select_draws"]
                     + int(addition is not None and addition < row["horizon"])
                     + int(name == "observation-retains-clock"),
+                    "events": row["select_draws"]
+                    + int(name == "observation-retains-clock"),
+                }
+                observed_boundary = {
+                    "first_count": counts[0][0],
+                    "draws": len(drawn),
+                    "events": events,
+                }
+                witness(
+                    "boundary",
+                    name,
+                    "scripted replicate",
+                    expected_boundary,
+                    observed_boundary,
                 )
-                self.assertEqual(
-                    events,
-                    row["select_draws"] + int(name == "observation-retains-clock"),
-                )
+                self.assertEqual(expected_boundary, observed_boundary)
 
     def test_overflow_and_ineligible_fir(self) -> None:
         counts = [1, MAX_COUNT]

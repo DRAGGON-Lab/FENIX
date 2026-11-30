@@ -132,6 +132,8 @@
             catch error
                 error
             end
+            observed = rejected isa SSA.SSAError ? rejected.category : string(typeof(rejected))
+            witness_receipt("rejection", row["id"], rejection_route(row["id"]), row["expected"], observed)
             @test rejected isa SSA.SSAError
             @test rejected isa SSA.SSAError && rejected.category == row["expected"]
         end
