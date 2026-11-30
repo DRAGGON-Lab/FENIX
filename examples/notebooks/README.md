@@ -1,0 +1,65 @@
+# Circuit dynamics notebooks
+
+- [Single-cell circuits](single_cell_circuits.ipynb) follows a toggle switch
+  from both basins and compares a native repressilator ODE with four seeded
+  reference SSA trajectories.
+- [Community oscillators](community_oscillators.ipynb) tracks expression, phase
+  and signal balance in a native three-strain repressilator and explores a
+  reference well-mixed delay oscillator.
+
+The figures and numerical checks are saved in the notebooks. Run from a FENIX
+checkout so the notebooks can read the accepted source documents and independent
+P09 equations. The lock resolves the repository's Python package by local path
+and pins the external Python dependencies.
+
+## Open or run
+
+From the repository root, prepare the Python 3.12 environment with uv. This
+initial step can fetch dependencies.
+
+```sh
+uv sync --project examples/notebooks --python 3.12 --locked
+```
+
+Launch JupyterLab from the notebook directory so imports resolve beside the
+notebooks.
+
+```sh
+(cd examples/notebooks && uv run --locked --offline jupyter lab)
+```
+
+For headless verification, run the following from the repository root. The
+runner validates the saved outputs and executes each notebook in a fresh kernel.
+Pass `--write` to refresh the embedded outputs. The native cells save their
+source documents, FIR, result and manifest to an automatically cleaned
+temporary directory. The notebooks link to the publications for source review.
+
+```sh
+uv run --project examples/notebooks --locked --offline python examples/notebooks/execute.py
+```
+
+To enforce offline execution, run the prepared interpreter and verifier under
+an operating-system restriction that permits loopback and blocks external
+connections. Jupyter uses loopback for the kernel. On macOS:
+
+```sh
+sandbox-exec -p '(version 1)
+  (allow default)
+  (deny network*)
+  (allow network-bind (local ip "localhost:*"))
+  (allow network-inbound (local ip "localhost:*"))
+  (allow network-outbound (remote ip "localhost:*"))' \
+  examples/notebooks/.venv/bin/python examples/notebooks/execute.py
+```
+
+On Linux with unprivileged network namespaces enabled:
+
+```sh
+unshare --user --map-root-user --net sh -c '
+  ip link set lo up &&
+  examples/notebooks/.venv/bin/python examples/notebooks/execute.py
+'
+```
+
+The toggle, direct SSA and delay runs are notebook references. The native ODE
+scope is documented in the [P10 acceptance packet](../../docs/verification/p10-native-integration.md).
