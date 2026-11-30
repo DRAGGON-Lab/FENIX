@@ -122,3 +122,26 @@ The machine-readable replay receipt records original and repeated hashes,
 ordered counters and settings, source and FIR bindings, RNG and numerical
 environment, and comparison differences. Parallel execution is **NOT RUN**
 because the installed profiles expose serial execution.
+
+## Checked-in figures and local verification
+
+[Scheduled addition](figures/scheduled-addition.svg) and the
+[Python allocation control](figures/allocation-python.svg) were generated
+from the locally installed macOS evidence run at
+`920f657c1e0a3000d68148927081557d5d5375d2`, tree
+`6f0fc2efbb9f34d867f8c797a8f105cc72fdbaa6`. The
+[generation fingerprints](figures/fingerprints.json) bind the SVGs to their
+data, references and bundle. The checked-in copies trim Matplotlib’s trailing
+spaces. The receipt records the original artifact and checked-in hashes.
+Hosted CI regenerates all nine SVGs.
+
+| Local check | Result |
+| --- | --- |
+| Installed beta matrix and complete inventory | PASS, all 29 stages and all 682 inventoried paths |
+| Native serial replay and reciprocal readback | PASS, 16 case/backend replays and 16 reciprocal receipts |
+| Parallel replay | NOT RUN, serial profiles |
+| Distribution figures, data, and the allocation control | PASS, nine SVGs and 23 plot-data CSVs |
+| ODE reference packet and same-FIR demonstrations | PASS, all 60 accepted ODE comparisons and all three dual demonstrations |
+| Repository checker, Python harness, package and P05 suites | PASS |
+| Julia package and native P05 suites | PASS |
+| Focused beta tooling checks, Ruff and strict mypy | PASS |
