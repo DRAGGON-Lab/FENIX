@@ -7,10 +7,15 @@
   and signal balance in a native three-strain repressilator and explores a
   reference well-mixed delay oscillator.
 
-The figures and numerical checks are saved in the notebooks. Run from a FENIX
-checkout so the notebooks can read the accepted source documents and independent
-P09 equations. The lock resolves the repository's Python package by local path
-and pins the external Python dependencies.
+The figures and numerical checks are saved in the notebooks. The P10 cells
+declare components, regulatory links, rates and initial conditions in Python,
+then commit the Design and Experiment with the public FENIX API. Each notebook
+shows the rate equations before execution. Run from a FENIX checkout to compare
+the authored sources and compiled FIR against the accepted examples and the
+Python equations against the independent P09 field.
+
+The lock resolves the repository's Python package by local path and pins the
+external Python dependencies.
 
 ## Open or run
 
