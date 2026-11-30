@@ -1,0 +1,37 @@
+name: Native P05 cross-language conformance
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cross-language:
+    name: Installed P05 identity, reciprocal readback and statistical agreement
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: '0.11.29'
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10.13'
+      - name: Run the installed SSA matrix
+        run: |
+          mkdir -p artifacts
+          bash conformance/native_ssa/run.sh artifacts/p05-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p05-native-conformance
+          path: artifacts/p05-native/
+          if-no-files-found: error

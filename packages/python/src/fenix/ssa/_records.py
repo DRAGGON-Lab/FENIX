@@ -182,6 +182,7 @@ def _inputs(
     experiment_raw: str | bytes,
     execution_raw: str | bytes,
     fir_raw: str | bytes | None,
+    profile: str,
 ) -> tuple[dict[str, Any] | None, FIR | None, SSAExecutionSpec | None, SSAError | None]:
     sources, fir, spec, error = None, None, None, None
     try:
@@ -197,8 +198,8 @@ def _inputs(
         error = exc
     try:
         checked = read_execution_spec(execution_raw)
-        if checked.profile != PROFILE:
-            fail("native Python SSA execution settings required", "capability")
+        if checked.profile != profile:
+            fail("execution settings must match the producing profile", "capability")
         spec = checked
     except SSAError as exc:
         if error is None:
@@ -214,7 +215,7 @@ def run_experiment_json(
     fir_raw: str | bytes | None = None,
 ) -> SSARunRecord:
     sources, fir, spec, error = _inputs(
-        design_raw, experiment_raw, execution_raw, fir_raw
+        design_raw, experiment_raw, execution_raw, fir_raw, PROFILE
     )
     if error is None:
         try:
@@ -415,15 +416,19 @@ def read_preflight_record(
     execution_raw: str | bytes,
     fir_raw: str | bytes | None = None,
 ) -> SSARunRecord:
-    """Verify the preflight outcome from the same supplied input bytes."""
+    """Verify portable input failures against the recorded producer profile.
+
+    Numerical-environment checks are replayed only for a matching native build
+    and numerical environment.
+    """
     raw = manifest_raw.encode() if isinstance(manifest_raw, str) else manifest_raw
     value = _manifest(raw)
     equal(value.get("phase"), "preflight")
-    equal(value["backend"]["profile"], PROFILE)
+    backend = value["backend"]
     sources, fir, spec, error = _inputs(
-        design_raw, experiment_raw, execution_raw, fir_raw
+        design_raw, experiment_raw, execution_raw, fir_raw, backend["profile"]
     )
-    if error is None:
+    if error is None and backend == _backend():
         try:
             _binary64_environment()
         except SSAError as exc:

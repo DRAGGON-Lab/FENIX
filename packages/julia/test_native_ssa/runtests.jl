@@ -73,17 +73,23 @@ end
 @testset "P05 Philox and exact selection" begin
     vectors = catalog("rng-vectors.json")
     words(row, field) = Tuple(parse.(UInt32, row[field]; base=16))
-    for row in vectors["published"]
-        @test SSA._philox(words(row, "counter"), words(row, "key")) == words(row, "words")
+    hex(words) = [string(word; base=16, pad=8) for word in words]
+    for (i, row) in enumerate(vectors["published"])
+        observed = hex(SSA._philox(words(row, "counter"), words(row, "key")))
+        witness_receipt("philox", "published-$(i-1)", "Philox block", row["words"], observed)
+        @test observed == row["words"]
     end
-    for row in vectors["streams"]
+    for (i, row) in enumerate(vectors["streams"])
         row["backend"] == SSA.PROFILE || continue
         key = SSA._key(row["seed"], row["backend"])
-        @test key == words(row, "key")
-        @test SSA._philox(words(row, "counter"), key) == words(row, "words")
         stream = SSA.Stream(key, row["replicate"])
         stream.block = row["block"]
-        @test [SSA._draw!(stream), SSA._draw!(stream)] == parse.(Float64, row["uniform"])
+        expected = Dict("key" => row["key"], "words" => row["words"],
+                        "uniform" => parse.(Float64, row["uniform"]))
+        observed = Dict("key" => hex(key), "words" => hex(SSA._philox(words(row, "counter"), key)),
+                        "uniform" => [SSA._draw!(stream), SSA._draw!(stream)])
+        witness_receipt("philox", "stream-$(i-1)", "Philox stream", expected, observed)
+        @test observed == expected
     end
     stream = SSA.Stream((UInt32(0), UInt32(0)), 0)
     stream.block = typemax(UInt64)
@@ -92,7 +98,9 @@ end
     @test_throws SSA.SSAError SSA._draw!(stream)
     for row in catalog("controls.json")["selection"]
         hazards = [SSA._units(rate isa String ? parse(Float64, rate) : Float64(rate)) for rate in row["rates"]]
-        @test SSA._select(hazards, sum(hazards), parse(Float64, row["uniform"])) == row["index"] + 1
+        observed = SSA._select(hazards, sum(hazards), parse(Float64, row["uniform"])) - 1
+        witness_receipt("selection", row["id"], "exact selector", row["index"], observed)
+        @test observed == row["index"]
     end
 end
 
@@ -127,20 +135,23 @@ end
                     error
                 end
                 @test failure isa SSA.SSAError
-                @test failure.category == action
-                @test failure.last_clock == first_clock
-                @test drawn[] == 1
+                expected = Dict("category" => action, "clock" => first_clock, "draws" => 1)
+                observed = Dict("category" => failure.category, "clock" => failure.last_clock, "draws" => drawn[])
+                witness_receipt("boundary", id, "scripted replicate", expected, observed)
+                @test observed == expected
             else
                 counts, events = SSA._replicate(kernel, spec, 0, draw)
                 expected = startswith(action, "react") ? 0 : initial
                 if startswith(action, "add")
                     expected += 2
                 end
-                @test first(counts) == [expected]
                 pending = id == "observation-retains-clock"
-                @test events == witness["select_draws"] + pending
-                @test drawn[] == witness["wait_draws"] + witness["select_draws"] + pending +
-                    (addition !== nothing && addition < witness["horizon"])
+                expected = Dict("first_count" => expected, "events" => witness["select_draws"] + pending,
+                                "draws" => witness["wait_draws"] + witness["select_draws"] + pending +
+                                           (addition !== nothing && addition < witness["horizon"]))
+                observed = Dict("first_count" => only(first(counts)), "events" => events, "draws" => drawn[])
+                witness_receipt("boundary", id, "scripted replicate", expected, observed)
+                @test observed == expected
             end
         end
     end

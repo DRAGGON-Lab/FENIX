@@ -317,3 +317,12 @@ completed. On 2026-11-26 the PI separately accepted the bounded EP-04 parent
 at baseline `0670cf3`; see the [parent decision](verification/ep04-m0-acceptance.md).
 Later follow-up PRs retain their own reviews. Registry publication, version
 policy and branch-protection activation remain separately governed.
+
+## M2 installed SSA conformance (#39)
+
+Run the [installed P05 matrix](../conformance/native_ssa/README.md) alongside
+the scaffold, native package, M0, M1 and P10 regression jobs. The stable
+status is `Installed P05 identity, reciprocal readback and statistical agreement`.
+Retain the exact commit/tree inventory and separate engineering and scientific
+reviews of that hosted head. Issue acceptance requires manual merge and
+verification of the landed changes and checks on `main`.

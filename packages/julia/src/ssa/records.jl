@@ -48,7 +48,7 @@ function run_experiment(design::Design, experiment::Experiment, spec::SSAExecuti
     spec.profile == PROFILE || _fail("native Julia execution settings required", "capability")
     _capture(compile_experiment(design, experiment), spec)
 end
-function _inputs(design_raw, experiment_raw, execution_raw, fir_raw)
+function _inputs(design_raw, experiment_raw, execution_raw, fir_raw, profile)
     sources = fir = spec = error = nothing
     try
         design = read_design(design_raw)
@@ -62,17 +62,27 @@ function _inputs(design_raw, experiment_raw, execution_raw, fir_raw)
     end
     try
         checked = read_execution_spec(execution_raw)
-        checked.profile == PROFILE || _fail("native Julia execution settings required", "capability")
+        checked.profile == profile || _fail("execution settings must match the producing profile", "capability")
         spec = checked
-        _binary64_environment()
     catch exc
         exc isa SSAError || rethrow()
         error === nothing && (error = exc)
     end
     sources, fir, spec, error
 end
+function _environment_failure()
+    try
+        _binary64_environment()
+        nothing
+    catch error
+        error isa SSAError || rethrow()
+        error
+    end
+end
+
 function run_experiment_json(design_raw, experiment_raw, execution_raw; fir_raw=nothing)
-    sources, fir, spec, error = _inputs(design_raw, experiment_raw, execution_raw, fir_raw)
+    sources, fir, spec, error = _inputs(design_raw, experiment_raw, execution_raw, fir_raw, PROFILE)
+    error === nothing && (error = _environment_failure())
     error === nothing ? _capture(fir, spec) : _failure(_base(sources, fir, spec), "preflight", error)
 end
 
@@ -205,12 +215,17 @@ function read_run_record(manifest_raw::RawJSON, result_raw::Union{Nothing,RawJSO
     SSARunRecord(raw, payload)
 end
 
+"""
+Verify portable input failures against the recorded producer profile.
+Replay numerical-environment checks only for a matching native build and environment.
+"""
 function read_preflight_record(manifest_raw::RawJSON; design_raw, experiment_raw, execution_raw, fir_raw=nothing)
     raw = _raw_text(manifest_raw)
     value = _manifest(raw)
     _equal(get(value, "phase", nothing), "preflight")
-    _equal(value["backend"]["profile"], PROFILE)
-    sources, fir, spec, error = _inputs(design_raw, experiment_raw, execution_raw, fir_raw)
+    backend = value["backend"]
+    sources, fir, spec, error = _inputs(design_raw, experiment_raw, execution_raw, fir_raw, backend["profile"])
+    error === nothing && backend == _backend() && (error = _environment_failure())
     error !== nothing || _fail("supplied inputs passed preflight")
     _bindings(value, sources, fir, spec)
     _equal(value["category"], error.category)

@@ -10,6 +10,8 @@ from collections.abc import Callable
 from typing import Any
 
 from study import FIXTURES, load, sources
+from witness import rejection_route
+from witness import witness as receipt
 
 from fenix import community, oscillators, ssa
 from fenix.fir import FIRDocument
@@ -186,6 +188,13 @@ class RejectionWitnesses(unittest.TestCase):
             with self.subTest(witness=witness["id"]):
                 with self.assertRaises(ssa.SSAError) as rejected:
                     checks[witness["id"]]()
+                receipt(
+                    "rejection",
+                    witness["id"],
+                    rejection_route(witness["id"]),
+                    witness["expected"],
+                    rejected.exception.category,
+                )
                 self.assertEqual(rejected.exception.category, witness["expected"])
         with self.assertRaises(ssa.SSAError) as removal:
             schedule([{"time": 1, "additions": [{"state": "x", "count": -1}]}])
