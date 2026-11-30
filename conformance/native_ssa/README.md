@@ -23,7 +23,9 @@ The output directory must be new. Set `FENIX_SSA_PYTHON`, `FENIX_SSA_UV` or
 preparation can use the network. The runner fingerprints the reference
 manifest and all 21 files, exports sources from the exact commit, builds a
 runtime-only Python wheel installation with hash-locked dependencies, and
-instantiates the archive's locked Julia project in a dedicated depot.
+instantiates the archive's locked Julia project in a dedicated depot. It
+loads Fenix during preparation so Julia can fetch platform-specific lazy
+dependencies before network isolation.
 Production, witnesses, reciprocal readback, mutations and the independent
 comparisons run with networking disabled. The original package and regression
 workflows continue to run separately.

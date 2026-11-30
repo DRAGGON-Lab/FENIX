@@ -88,9 +88,10 @@ prepare_python() {
 
 prepare_julia() {
     "$julia" --version || return
+    # Loading Fenix during preparation resolves platform-specific lazy JLL artifacts.
     env JULIA_DEPOT_PATH="$scratch/depot" JULIA_PKG_PRECOMPILE_AUTO=0 JULIA_LOAD_PATH='@:@stdlib' \
         "$julia" --startup-file=no "--project=$scratch/source/conformance/julia_ode" \
-        -e 'using Pkg; Pkg.instantiate()'
+        -e 'using Pkg; Pkg.instantiate(); using Fenix'
 }
 
 if [ "${1:-}" = --offline-worker ]; then
