@@ -6,5 +6,6 @@ include("Execution.jl")
 include("Results.jl")
 include("Community.jl")
 include("Oscillators.jl")
-export BioIR, FIR, Execution, Results, Community, Oscillators, compile_experiment
+include("SSA.jl")
+export BioIR, FIR, Execution, Results, Community, Oscillators, SSA, compile_experiment
 end # module Fenix
