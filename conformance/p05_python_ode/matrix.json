@@ -1,0 +1,74 @@
+{
+  "status": "proposed",
+  "protocol": "fenix.p05.python-ode.affine-reference.v1",
+  "profile": "python-scipy-dop853-p05/0.1.0",
+  "time_unit": "s",
+  "count_unit": "molecule",
+  "compartment_volume_L": 1,
+  "settings": {
+    "rtol": "0x1.b7cdfd9d7bdbbp-34",
+    "atol": "0x1.19799812dea11p-40",
+    "max_step": "0x1.0000000000000p+0",
+    "max_nfev": 100000
+  },
+  "error_bound": {"absolute": "1e-9", "relative": "1e-8"},
+  "shared_witness": {
+    "path": "conformance/ssa/wire-record.json",
+    "sha256": "f6f003fb802d57b6208d55b77eaf37501680b80684ad6d0c41701b95da47c5c2",
+    "identity_bytes_path": "conformance/ssa/wire-example.jcs",
+    "fir_digest": "d8d8d6193b6cc490dafca92d0bc0de153f0f395f992c64a64435a75b17d58f59",
+    "design_digest": "93c121842e8a8ec79882298efafb7877ac7de276264c1468c6633c7103b8bdaf",
+    "experiment_digest": "02ee715fe9b5b48bcfed8dfcbaf5438720ebf2b37c6f8f78459a0737e4ec14d5",
+    "positive_horizon_case": "birth",
+    "ssa": {
+      "profile": "python-direct-ssa/0.1.0",
+      "replicates": 32768,
+      "budget": 10000,
+      "root_seed": "25ff175d3c3f0293ba169ba5a51cd679"
+    }
+  },
+  "cases": [
+    {
+      "id": "birth", "law": "birth", "initial": {"x": 2},
+      "rates": {"birth": "0x1.0000000000000p+1"},
+      "grid": ["0x0.0p+0", "0x1.0000000000000p-1", "0x1.0000000000000p+1"],
+      "observables": {"count": "x"}
+    },
+    {
+      "id": "immigration-death", "law": "immigration-death", "initial": {"x": 3},
+      "rates": {"birth": "0x1.0000000000000p+1", "death": "0x1.0000000000000p-1"},
+      "grid": ["0x0.0p+0", "0x1.0000000000000p+0", "0x1.8000000000000p+1"],
+      "observables": {"total": "x"}
+    },
+    {
+      "id": "conversion", "law": "conversion", "initial": {"x": 12, "y": 3},
+      "rates": {"x_to_y": "0x1.8000000000000p-1"},
+      "grid": ["0x0.0p+0", "0x1.0000000000000p-1", "0x1.0000000000000p+1"],
+      "observables": {"product": "y", "substrate": "x"}
+    },
+    {
+      "id": "competing-conversion", "law": "competing-conversion", "initial": {"x": 12, "y": 0, "z": 0},
+      "rates": {"x_to_y": "0x1.0000000000000p-2", "x_to_z": "0x1.8000000000000p-1"},
+      "grid": ["0x0.0p+0", "0x1.0000000000000p-1", "0x1.0000000000000p+1"],
+      "observables": {"branch_a": "y", "branch_b": "z", "survivors": "x"}
+    },
+    {
+      "id": "zero-death-late-start", "law": "immigration-death", "initial": {"x": 4},
+      "rates": {"birth": "0x1.0000000000000p+1", "death": "0x0.0p+0"},
+      "grid": ["0x1.0000000000000p-1", "0x1.0000000000000p+1"],
+      "observables": {"total": "x"}
+    },
+    {
+      "id": "zero-conversion-rates", "law": "competing-conversion", "initial": {"x": 12, "y": 2, "z": 3},
+      "rates": {"x_to_y": "0x0.0p+0", "x_to_z": "0x0.0p+0"},
+      "grid": ["0x0.0p+0", "0x1.0000000000000p+1"],
+      "observables": {"branch_a": "y", "branch_b": "z", "survivors": "x"}
+    },
+    {
+      "id": "zero-only-signed-grid", "law": "birth", "initial": {"x": 2},
+      "rates": {"birth": "0x1.0000000000000p+1"},
+      "grid": ["-0x0.0p+0"],
+      "observables": {"count": "x"}
+    }
+  ]
+}

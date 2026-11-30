@@ -52,7 +52,9 @@ eligibility and settings checks. For a nonzero horizon require successful
 termination, the complete numerically aligned requested grid, and a finite
 binary64 row of the expected width for every requested time. Preserve the
 requested grid's exact binary64 words in the record. Reject negative sampled
-counts, including negative subnormals. Permit signed zero with no clipping.
+counts, including negative subnormals, without clipping. Signed zero is
+admissible. P04 permits finite negative internal solver stage values. Evaluate
+the affine RHS at those values as supplied, without clipping or a sign check.
 
 Validation rejects unrecognized profiles, SSA-only models, interventions,
 stale or missing source bindings, and FIR identity mismatches before invoking
@@ -66,11 +68,28 @@ declared settings and built-in solver.
 
 ## Version 0.1.0 wire contract
 
-The records use strict UTF-8 JSON, closed field sets, and unique member names.
-Numeric settings, times and result values use finite binary64 JSON numbers.
-Budgets, source revisions and counters use exact integer-form tokens. The
-reader checks the original result SHA-256 and returns the original supplied
-result and manifest bytes. Formatting can vary across valid byte sequences.
+Use the P07 strict UTF-8 JSON rules, including scalar Unicode strings, decoded
+key uniqueness and closed field sets. Apply field-specific decoding to the raw
+numeric tokens before any conversion or field-specific validation.
+
+- Observation times, tolerances, maximum step, and counts and observables in
+  sampled rows decode directly from JSON number tokens to binary64 using
+  round-to-nearest, ties-to-even. Reject nonfinite values, overflow, and tokens
+  with a nonzero decimal significand that round to zero. Finite subnormals and
+  exact zero of either sign are admissible subject to each field's domain. Bind
+  and serialize the represented bits, including the sign of `-0` and `-0.0`.
+  Use a transport encoder that preserves the zero sign. Ordinary arithmetic
+  underflow during integration is admissible, and an already represented zero
+  can be serialized.
+- Source revisions, `max_nfev` and `rhs_evaluations` decode as exact integers
+  from tokens matching `0|[1-9][0-9]*` in full. Reject signed zero, decimal
+  fractions and exponents in these fields. Revisions and budgets range from
+  1 through `2^53 - 1`. The evaluation counter is nonnegative and bounded by
+  the verified budget. Reject booleans and numeric strings in all numeric fields.
+
+The reader checks the original result SHA-256 and returns the original
+supplied result and manifest bytes. Formatting can vary across valid byte
+sequences.
 
 | Record | Required fields and values |
 | --- | --- |
@@ -86,9 +105,22 @@ Its `execution` contains the complete execution record. Its `backend`
 contains `method: DOP853`, `first_step: null`, `vectorized: false`,
 `dense_output: false`, `events: false`, and nonempty
 `fenix_version`, `scipy_version`, `numpy_version`, `python_version` and
-`numerical_environment` strings. The manifest specifies the execution and its
-producing environment. Readback validates the declared metadata structure and
-fixed options.
+`numerical_environment` strings, plus `engine_build`.
+
+Use installed Python source fingerprints following the P05 approach.
+`engine_build` is `fenix-bio/<fenix_version> sha256:<digest>`. Starting at the
+resolved loaded `fenix` package root, enumerate the installed `.py` files under
+that root in ascending UTF-8 byte order of their slash-separated relative
+paths. For each file append the UTF-8 path, a NUL byte, the lowercase ASCII
+SHA-256 of its original source bytes, and an LF byte. The digest is the
+lowercase SHA-256 of the concatenated entries. A missing or unreadable
+producer source fails capture. The build fingerprint is scoped to the loaded
+FENIX Python sources. Readback checks the build field's grammar and version
+agreement with `fenix_version`, along with the metadata structure and the fixed
+options. The installed acceptance receipt verifies the package import path,
+the installed file list and its hashes against the exact wheel, and recomputes
+the manifest build fingerprint from the wheel independently of the producer.
+Retain the wheel SHA-256 and runtime dependency fingerprints in that receipt.
 
 Counts and observables are arrays of rows, one per requested time. Columns
 follow the original FIR's canonical state and observable order. Direct
@@ -102,24 +134,29 @@ It rechecks their bindings before validating result payload and hashes.
 
 ## Acceptance evidence
 
-- Use the original committed dual P05 Design, Experiment and FIR in the
-  [wire witness](../../../conformance/ssa/wire-record.json). Check the pinned
-  FIR bytes and digest before and after both native calls, show identical
-  source links in both manifests, and verify original Python ODE artifact
-  bytes through the proposed reader.
-- Compute independent closed-form affine solutions for immigration–death
-  and at least one coupled conversion with separately named state and direct
-  observable columns. Cover zero rates, a zero-only grid and a late-start
-  grid. Use absolute error `<= 1e-9 + 1e-8 * abs(reference)` at each
-  registered sample. The Python producer and oracle are separate.
-- At the same checked grid, report the SSA ensemble mean, unbiased sample
-  variance and Monte Carlo standard error of the mean. Keep these
-  descriptive uncertainty results separate from the deterministic
-  sampled-error criterion.
+- Use all seven cases in the [proposed affine reference packet](../../../conformance/p05_python_ode/README.md).
+  It fixes exact binary64 grids, rates and numerical settings, expected counts
+  and observable samples, and the original dual witness fingerprints. Require
+  absolute error `<= 1e-9 + 1e-8 * abs(reference)` for every registered count and
+  observable sample. The reference evaluators import neither native package.
+- On the registered positive-horizon birth grid, run native Python SSA and the
+  SciPy ODE bridge against the original verified dual Design, Experiment and
+  FIR envelope in the [wire witness](../../../conformance/ssa/wire-record.json).
+  Supply that FIR to both paths. Verify the canonical identity bytes, digest,
+  and source references before and after both runs, and verify both manifests
+  bind those identities. Read back the original ODE artifact bytes through the
+  proposed reader. The zero-only signed grid is a separate boundary case.
+- Use the pinned SSA settings on the same positive-horizon grid. Report the
+  ensemble mean, unbiased sample variance and Monte Carlo standard error of
+  the mean separately from the deterministic sampled-error verdict.
 - Reject the accepted SSA-only witnesses with and without an addition,
   stale source or digest, unsupported profile, legacy ODE dispatch,
   incomplete solver output, exhausted RHS budget and corrupted readback.
-  Retain the installed SSA and M0, M1 and P10 regressions.
+  Exercise finite negative internal stages and rejection of negative sampled
+  counts, including negative subnormals. Check raw numeric tokens for signed
+  zero in binary64 fields, valid subnormals, nonzero tokens that round to zero,
+  overflow, nonfinite literals, and fraction or exponent forms in integer
+  fields. Retain the installed SSA and M0, M1 and P10 regressions.
 
 PI approval is requested for the profile ID and dispatch, evaluation order,
 numerical settings and sampled-error criterion, closed portable wire records,
