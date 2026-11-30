@@ -554,3 +554,28 @@ uv run --project packages/python --locked --offline python -m unittest discover 
 The [P10 integration packet](../../docs/verification/p10-native-integration.md)
 links the reproducible installed gate, representative figures, and numerical
 evidence for the bounded models.
+
+### Restricted direct SSA (P05)
+
+Use `fenix.ssa.Design` and `Experiment` to commit P05 content mappings, or
+`read_design` and `read_experiment` to verify committed JSON. Compile with
+`compile_experiment` and use `read_fir` to verify standalone mathematics or
+check a linked FIR against its two source documents. A standalone read checks
+any declared provenance structurally. Supply both sources to verify producer
+correspondence. Both P05 capability
+variants execute through `solve_ssa(fir, SSAExecutionSpec(...))`.
+
+`run_experiment` captures exact manifest and result bytes. The
+`run_experiment_json` entry point also captures validation failures.
+`read_run_record` binds existing bytes to the verified sources, FIR and
+execution settings. `read_preflight_record` verifies failure records against
+the supplied JSON inputs. See the repository's P05 ADR and accepted reference
+packet for the supported reactions, schedules, count bounds and stream policy.
+P05 ODE execution requires a separate backend profile.
+
+From the repository root, with the locked Python environment:
+
+```sh
+uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_ssa -v
+uv run --project packages/python --locked --offline python packages/python/tests_native_ssa/study.py /tmp/fenix-python-p05-study "$(git rev-parse HEAD)"
+```
