@@ -579,3 +579,19 @@ From the repository root, with the locked Python environment:
 uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_ssa -v
 uv run --project packages/python --locked --offline python packages/python/tests_native_ssa/study.py /tmp/fenix-python-p05-study "$(git rev-parse HEAD)"
 ```
+
+### P05 DOP853 bridge candidate
+
+The `fenix.ssa.ode` API in PR #114 provides a separate candidate profile for a
+verified dual-capability P05 FIR 0.4.0. Supply its original Design, Experiment
+and FIR to `run_p05_ode(design, experiment, fir, spec)`. Construct the frozen
+`P05ODEExecutionSpec` with explicit `observation_times`, `rtol`, `atol`,
+`max_step` and `max_nfev`, or use `read_p05_ode_execution_spec` for portable
+settings. Pass the same verified inputs and original record bytes to
+`read_p05_ode_run_record` for checked byte-preserving readback.
+
+The [ratification record](../../docs/verification/p05-python-ode-ratification.md)
+links the bounded contract and reference packet. The installed Python P05
+workflow runs the bridge against that packet and checks the shared positive-
+horizon FIR and producer build fingerprint. Independent implementation review
+and landed verification govern the installed dual-execution claim.
