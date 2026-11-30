@@ -61,9 +61,9 @@ The inventory SHA-256 is
 `74bd0b314f79b69df8e9b02fbb8d18420a83b5f729c3687e5bd1983f725d450d`.
 [Evidence release](https://github.com/DRAGGON-Lab/FENIX/releases/tag/m2-p05-evidence-e992c36)
 
-## EP-06 decision for PI review
+## EP-06 PI acceptance
 
-The requested decision is to accept the bounded M2 scientific milestone at
+The PI accepted the bounded M2 scientific milestone at
 commit `e992c36395f58ce8fa7d0a21c74c99fa912e9673`, tree
 `b275e7b05db1e11ea1a8e0131b744c43e4141290`. The scope covers the ratified
 single-compartment, count-space, serial direct SSA profiles in Python and
@@ -76,7 +76,14 @@ guarantees, and review records.
 
 The tracker records all six child issues as completed, including
 [#40](https://github.com/DRAGGON-Lab/FENIX/issues/40#issuecomment-7291824727).
-**Decision status: pending explicit PI acceptance.** EP-06 remains open.
+The PI attested that they completed the engineering and scientific reviews of
+documentation head `4b635901a06152a1510c6bfdd5061edfb8fbef9f` and stated:
+
+> I did the engineering and scientific review and approve this work
+
+The decision applies to the landed evidence revision and tree above. The
+tracker closure follows the merge of this acceptance record.
+[PI approval receipt](https://github.com/DRAGGON-Lab/FENIX/pull/116#issuecomment-7293174680) ·
 [EP-06 decision request](https://github.com/DRAGGON-Lab/FENIX/issues/8#issuecomment-7291827247)
 
 ## Installed capability matrix

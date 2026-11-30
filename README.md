@@ -24,9 +24,9 @@ See the [P05 capability and replay evidence](docs/verification/p05-beta/README.m
 with runnable [Python](packages/python/README.md#restricted-direct-ssa-p05) and
 [Julia](packages/julia/README.md#restricted-direct-ssa-p05) examples. The
 [landed beta evidence](docs/verification/p05-beta/README.md#final-main-verification)
-passed verification and is published. The
-[EP-06 scientific decision](docs/verification/p05-beta/README.md#ep-06-decision-for-pi-review)
-awaits explicit PI acceptance.
+passed verification and is published. The PI accepted the
+[bounded EP-06 scientific milestone](docs/verification/p05-beta/README.md#ep-06-pi-acceptance)
+at evidence revision `e992c36`.
 
 ## Concept
 

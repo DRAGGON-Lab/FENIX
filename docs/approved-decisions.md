@@ -454,6 +454,17 @@ The PI attested that engineering and scientific reviews passed at
 `23f130bfd3a43aba84cd520744d61be9a2559863` and approved the #40 work. The
 manual merge `e992c36395f58ce8fa7d0a21c74c99fa912e9673` retains the reviewed
 tree `b275e7b05db1e11ea1a8e0131b744c43e4141290` and passed all 40 landed CI
-jobs. #40 is complete and EP-06 remains open for the separate PI scientific
-decision on that landed evidence. [PI review receipt](https://github.com/DRAGGON-Lab/FENIX/pull/115#issuecomment-7291268507) ·
-[EP-06 decision for review](verification/p05-beta/README.md#ep-06-decision-for-pi-review)
+jobs. #40 is complete. [PI review receipt](https://github.com/DRAGGON-Lab/FENIX/pull/115#issuecomment-7291268507)
+
+## PI acceptance of the bounded EP-06 M2 milestone
+
+The PI approved the bounded EP-06 decision after reporting passing
+engineering and scientific reviews of PR #116 at
+`4b635901a06152a1510c6bfdd5061edfb8fbef9f`. The accepted evidence revision
+is `e992c36395f58ce8fa7d0a21c74c99fa912e9673`, tree
+`b275e7b05db1e11ea1a8e0131b744c43e4141290`. The decision covers the
+ratified serial Python and Julia direct SSA profiles and the Python DOP853
+bridge for eligible unscheduled dual P05 FIR 0.4.0. Julia P05 ODE,
+mathematical extensions and #100 retain their separate scope.
+[PI approval receipt](https://github.com/DRAGGON-Lab/FENIX/pull/116#issuecomment-7293174680) ·
+[Accepted evidence](verification/p05-beta/README.md#ep-06-pi-acceptance)
