@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.13'
@@ -30,10 +32,11 @@ jobs:
           wheel_python="$RUNNER_TEMP/ssa-wheel/bin/python"
           uv pip install --python "$wheel_python" --require-hashes -r "$RUNNER_TEMP/ssa-runtime.txt"
           uv pip install --offline --python "$wheel_python" --no-deps "$RUNNER_TEMP"/ssa-dist/*.whl
+          revision=$(git rev-parse HEAD)
           cd "$RUNNER_TEMP"
           "$wheel_python" -I -c 'import pathlib, sys; import fenix.ssa; assert pathlib.Path(fenix.ssa.__file__).resolve().is_relative_to(pathlib.Path(sys.prefix).resolve())'
           "$wheel_python" -I -m unittest discover -s "$GITHUB_WORKSPACE/packages/python/tests_native_ssa" -v
-          "$wheel_python" "$GITHUB_WORKSPACE/packages/python/tests_native_ssa/study.py" "$RUNNER_TEMP/python-p05-study" "$GITHUB_SHA"
+          "$wheel_python" "$GITHUB_WORKSPACE/packages/python/tests_native_ssa/study.py" "$RUNNER_TEMP/python-p05-study" "$revision"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

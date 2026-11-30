@@ -560,7 +560,9 @@ evidence for the bounded models.
 Use `fenix.ssa.Design` and `Experiment` to commit P05 content mappings, or
 `read_design` and `read_experiment` to verify committed JSON. Compile with
 `compile_experiment` and use `read_fir` to verify standalone mathematics or
-check a linked FIR against its two source documents. Both P05 capability
+check a linked FIR against its two source documents. A standalone read checks
+any declared provenance structurally. Supply both sources to verify producer
+correspondence. Both P05 capability
 variants execute through `solve_ssa(fir, SSAExecutionSpec(...))`.
 
 `run_experiment` captures exact manifest and result bytes. The

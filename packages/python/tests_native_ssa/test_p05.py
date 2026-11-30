@@ -103,6 +103,60 @@ class P05Tests(unittest.TestCase):
                     json.dumps(wrong), design=self.design, experiment=self.experiment
                 )
 
+    def test_standalone_linked_fir(self) -> None:
+        raw = self.fir.to_json()
+        options: tuple[dict[str, Any], ...] = (
+            {},
+            {"expected_digest": self.fir.digest},
+            {"design": self.design, "experiment": self.experiment},
+        )
+        for kwargs in options:
+            checked = ssa.read_fir(raw, **kwargs)
+            self.assertEqual(checked.sources, self.fir.sources)
+            self.assertEqual(checked.identity_bytes, self.fir.identity_bytes)
+            self.assertEqual(
+                checked.identity_bytes, (FIXTURES / "wire-example.jcs").read_bytes()
+            )
+
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_fir(raw, expected_digest="0" * 64)
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_fir(raw, design=self.design)
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_fir(raw, experiment=self.experiment)
+
+        value = json.loads(raw)
+        value["provenance"]["experiment"]["digest"] = "invalid"
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_fir(json.dumps(value))
+
+        value["provenance"]["experiment"]["digest"] = "0" * 64
+        stale = json.dumps(value)
+        standalone = ssa.read_fir(stale, expected_digest=self.fir.digest)
+        self.assertEqual(standalone.identity_bytes, self.fir.identity_bytes)
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_fir(stale, design=self.design, experiment=self.experiment)
+        revised = ssa.Experiment(self.experiment.content | {"revision": 2}, self.design)
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_fir(raw, design=self.design, experiment=revised)
+        captured = ssa.run_experiment_json(
+            self.design.to_json(),
+            self.experiment.to_json(),
+            json.dumps(self.spec.to_dict()),
+            fir_raw=stale,
+        )
+        self.assertEqual(captured.manifest["category"], "source-identity")
+        record = ssa.run_experiment(self.design, self.experiment, self.spec)
+        with self.assertRaises(ssa.SSAError):
+            ssa.read_run_record(
+                record.manifest_bytes,
+                record.result_bytes,
+                design=self.design,
+                experiment=self.experiment,
+                fir=standalone,
+                spec=self.spec,
+            )
+
     def test_integer_tokens_and_records(self) -> None:
         exp = json.dumps(self.example["experiment"])
         for token in ("1.0", "1e0", "true", "-0", "-1", "9007199254740992"):

@@ -43,7 +43,11 @@ def _number(token: str, path: str, numeric_policy: str) -> int | float:
 
 def _visit(value: Any, path: str = "", numeric_policy: str = "p01") -> Any:
     if isinstance(value, _NumberToken):
-        return value if numeric_policy == "tokens" else _number(value, path, numeric_policy)
+        return (
+            value
+            if numeric_policy == "tokens"
+            else _number(value, path, numeric_policy)
+        )
     if isinstance(value, str):
         try:
             value.encode("utf-8", errors="strict")

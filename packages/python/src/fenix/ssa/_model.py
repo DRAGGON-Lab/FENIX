@@ -41,6 +41,8 @@ def _reference(value: Any) -> dict[str, Any]:
 def _compartment(value: Any) -> None:
     value = obj(value, "volume unit")
     equal(value["unit"], "L")
+    if type(value["volume"]) is dict:
+        fail("compartment volume must be a fixed scalar", "capability")
     value["volume"] = number(value["volume"], positive=True)
 
 
@@ -81,15 +83,24 @@ def _parameters(value: Any, *, declarations: bool, assignments: bool) -> dict[st
 
 
 def _count_vector(
-    value: Any, minimum: int, maximum: int, *, nonempty: bool = False
+    value: Any,
+    minimum: int,
+    maximum: int,
+    *,
+    nonempty: bool = False,
+    addition: bool = False,
 ) -> dict[str, Any]:
     rows = []
     for row in array(value):
         row = obj(row, "state count")
         identifier(row["state"])
         row["count"] = integer(
-            row["count"], minimum, MAX_COUNT if maximum == 1 else maximum
+            row["count"], -MAX_COUNT if addition else minimum, MAX_COUNT
         )
+        if addition and row["count"] < 0:
+            fail("scheduled removals are ineligible", "capability")
+        if row["count"] < minimum:
+            fail("expected a positive count addition")
         if row["count"] > maximum:
             fail("only unit reaction multiplicity is eligible", "capability")
         rows.append(row)
@@ -132,6 +143,8 @@ def _reactions(
             )
         if (reactants.keys() | products.keys()) - states.keys():
             fail("reaction refers to undeclared state", "source-identity")
+        if type(row["microscopic_rate"]) is dict:
+            fail("hazards require a microscopic parameter ID", "capability")
         rate = identifier(row["microscopic_rate"])
         if rate not in params:
             fail("reaction refers to undeclared microscopic rate", "source-identity")
@@ -184,9 +197,15 @@ def _observables(value: Any) -> dict[str, Any]:
 def _schedule(value: Any) -> dict[float, Any]:
     rows = []
     for row in array(value):
+        if (
+            type(row) is dict
+            and "time" in row
+            and ("set_counts" in row or "removals" in row)
+        ):
+            fail("only scheduled count additions are eligible", "capability")
         row = obj(row, "time additions")
         row["time"] = number(row["time"], positive=True)
-        _count_vector(row["additions"], 1, MAX_COUNT, nonempty=True)
+        _count_vector(row["additions"], 1, MAX_COUNT, nonempty=True, addition=True)
         rows.append(row)
     return index(rows, "time")
 
@@ -429,6 +448,7 @@ class FIR:
 
     @property
     def sources(self) -> dict[str, Any] | None:
+        """Return the declared producer references, separate from FIR identity."""
         return None if self._sources is None else obj_snapshot(self._sources)
 
     def to_json(self) -> bytes:
@@ -449,15 +469,23 @@ def read_fir(
     experiment: Experiment | None = None,
     expected_digest: str | None = None,
 ) -> FIR:
-    value = obj(parse(raw), "model provenance")
+    """Validate FIR mathematics and the shape of any producer claims.
+
+    Supply both source documents to verify exact producer correspondence.
+    An expected digest authenticates only the canonical mathematical identity.
+    """
+    value = parse(raw)
+    if type(value) is dict and type(value.get("model")) is dict:
+        version = value["model"].get("schema_version")
+        if type(version) is str:
+            equal(version, VERSION, "capability")
+    value = obj(value, "model provenance")
     model = _model(value["model"])
     provenance = value["provenance"]
     if provenance is not None:
         provenance = obj(provenance, "design experiment")
         for item in provenance.values():
             _reference(item)
-        if design is None or experiment is None:
-            fail("linked FIR requires exact source documents", "source-identity")
     result = FIR._checked(model, provenance)
     if design is not None or experiment is not None:
         if design is None or experiment is None:
