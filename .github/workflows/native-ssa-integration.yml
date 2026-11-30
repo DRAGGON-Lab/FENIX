@@ -25,13 +25,13 @@ jobs:
       - uses: julia-actions/setup-julia@v2
         with:
           version: '1.10.13'
-      - name: Run the installed SSA matrix
+      - name: Run the installed SSA matrix and beta evidence
         run: |
           mkdir -p artifacts
-          bash conformance/native_ssa/run.sh artifacts/p05-native
+          bash conformance/native_ssa/run.sh --beta artifacts/p05-native
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: p05-native-conformance
+          name: p05-beta-evidence
           path: artifacts/p05-native/
           if-no-files-found: error

@@ -18,12 +18,19 @@ the mathematical FIR, and export simulated trajectories with verified results
 and execution provenance. The [P10 integration packet](docs/verification/p10-native-integration.md)
 tracks independent verification and the PI acceptance gate for [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
 
+Both packages provide the bounded P05 direct SSA profiles. The installed
+Python DOP853 bridge also accepts eligible unscheduled dual P05 FIR.
+See the [P05 capability and replay evidence](docs/verification/p05-beta/README.md),
+with runnable [Python](packages/python/README.md#restricted-direct-ssa-p05) and
+[Julia](packages/julia/README.md#restricted-direct-ssa-p05) examples. The M2
+scientific decision is pending.
+
 ## Concept
 
 - **BioIR Design:** immutable versioned biological constructs and hierarchies.
 - **BioIR Experiment:** versioned contexts, exact design revision references, interventions and observations.
 - **FIR:** immutable, backend-independent resolved mathematics. Python and Julia must independently compile the same canonical FIR payload and SHA-256 digest.
-- **Execution:** SciPy and direct SciML ODE first; restricted direct SSA later, with explicit capability checks.
+- **Execution:** Native ODE and restricted direct SSA through versioned, capability-checked profiles.
 - **Evidence:** independent mathematical references, cross-language conformance, automatic provenance. Agreement alone does not prove biological validity.
 
 Read [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md), [AGENTS.md](AGENTS.md), the [development workflow](docs/DEVELOPMENT_WORKFLOW.md), and [approved decisions](docs/approved-decisions.md). The [agentic engineering audit](docs/AGENTIC_ENGINEERING_AUDIT.md) records the review against current Codex and Claude Code guidance.

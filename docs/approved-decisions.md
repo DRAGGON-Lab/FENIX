@@ -432,3 +432,18 @@ passing hosted jobs. The decision covers the restricted direct SSA
 mathematics, wire and identity rules, RNG policy, and independent
 reference and statistical acceptance protocol. Native implementations,
 native conformance, and any P05 ODE backend have separate review gates.
+
+
+## Ratified Python P05 DOP853 bridge
+
+The PI ratified the bounded Python P05 ODE contract and affine reference packet
+at `23b08ab03f4210e32b69c5c5a8d611192a29e241` on PR #114. The
+[ratification record](verification/p05-python-ode-ratification.md) retains the
+explicit decision and exact packet fingerprint. The installed bridge landed
+at `6246a9765ecc05b16c75ccf217a386bf2087156f`. All 60 deterministic comparisons
+and the positive-horizon shared-FIR witness passed on that revision.
+[Issue #112](https://github.com/DRAGGON-Lab/FENIX/issues/112#issuecomment-7287993013)
+records the PI-attested reviews and landed author verification. Eligibility is
+restricted to the ratified Python DOP853 profile for unscheduled dual P05 FIR.
+The [M2 beta evidence](verification/p05-beta/README.md) and EP-06 scientific
+decision have separate acceptance gates.
