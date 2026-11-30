@@ -419,3 +419,16 @@ The decision covers the two deterministic, fixed-volume and fixed-population
 oscillator templates and the installed Python DOP853/Radau and Julia
 Tsit5/Rodas5P execution profiles. Empirical validation, stochastic execution
 and extreme-scale investigation retain their separate scope.
+
+## Ratified bounded ADR-P05 and accepted SSA reference packet
+
+The human PI replied “yes I ratify bounded ADR-P05 and accept its reference”
+for [#36](https://github.com/DRAGGON-Lab/FENIX/issues/36) at reviewed
+[PR #109](https://github.com/DRAGGON-Lab/FENIX/pull/109) revision
+`84657a7aa1e296de509f0c79cd64f75de32bb2e1`.
+The [ratification record](verification/p05-ratification.md) identifies
+the verified tree, reference fingerprints, independent reviews, and 38
+passing hosted jobs. The decision covers the restricted direct SSA
+mathematics, wire and identity rules, RNG policy, and independent
+reference and statistical acceptance protocol. Native implementations,
+native conformance, and any P05 ODE backend have separate review gates.
