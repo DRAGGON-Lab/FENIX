@@ -447,3 +447,13 @@ records the PI-attested reviews and landed author verification. Eligibility is
 restricted to the ratified Python DOP853 profile for unscheduled dual P05 FIR.
 The [M2 beta evidence](verification/p05-beta/README.md) and EP-06 scientific
 decision have separate acceptance gates.
+
+## Landed #40 P05 beta evidence
+
+The PI attested that engineering and scientific reviews passed at
+`23f130bfd3a43aba84cd520744d61be9a2559863` and approved the #40 work. The
+manual merge `e992c36395f58ce8fa7d0a21c74c99fa912e9673` retains the reviewed
+tree `b275e7b05db1e11ea1a8e0131b744c43e4141290` and passed all 40 landed CI
+jobs. #40 is complete and EP-06 remains open for the separate PI scientific
+decision on that landed evidence. [PI review receipt](https://github.com/DRAGGON-Lab/FENIX/pull/115#issuecomment-7291268507) ·
+[EP-06 decision for review](verification/p05-beta/README.md#ep-06-decision-for-pi-review)

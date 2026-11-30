@@ -1,5 +1,7 @@
 # P05 beta evidence
 
+## Combined-main verification
+
 The installed P05 statistical gate and the Python DOP853 bridge passed on
 combined main at `6246a9765ecc05b16c75ccf217a386bf2087156f`, tree
 `c0814305af87fe6ecef151cd10faa22177b58204`. All 17 push workflows and 40
@@ -23,9 +25,59 @@ the hash of its 260-entry inventory was
 The 46-file ODE archive hash was
 `f6b154b737bfd64c7d558c0791dd1efd080f36b3ac6bb67f28b4dc69eda810f0`.
 
-Final-main #40 evidence is pending the exact-head engineering and scientific
-reviews, manual merge and landed CI. EP-06 scientific acceptance requires a
-separate PI decision.
+## Final-main verification
+
+PR #115 landed at `e992c36395f58ce8fa7d0a21c74c99fa912e9673`, tree
+`b275e7b05db1e11ea1a8e0131b744c43e4141290`. The landed tree matches the
+reviewed tree. The PI attested that the engineering and scientific reviews
+passed on head `23f130bfd3a43aba84cd520744d61be9a2559863` and approved
+the #40 work. [PI review receipt](https://github.com/DRAGGON-Lab/FENIX/pull/115#issuecomment-7291268507)
+
+All 17 push workflows and 40 jobs passed on the landed commit, including the
+M0, M1 and P10 regressions. The installed beta run regenerated nine SVGs and
+23 plot-data CSVs. All 32 figure and data hashes matched the reviewed Linux
+run. Author verification checked the archive and its 682-file inventory,
+recomputed the SSA statistics and coverage byte for byte, and verified the
+Python wheel, Julia source archive, locks and ODE readback.
+[Landed beta run](https://github.com/DRAGGON-Lab/FENIX/actions/runs/46508560250) ·
+[CI receipts](https://github.com/DRAGGON-Lab/FENIX/releases/download/m2-p05-evidence-e992c36/final-main-ci.json) ·
+[Author audit](https://github.com/DRAGGON-Lab/FENIX/releases/download/m2-p05-evidence-e992c36/final-main-beta-audit.json)
+
+| Final-main gate | Result |
+| --- | --- |
+| Installed SSA | All 38 comparisons passed over 393,216 stochastic replicates, plus exact zero-budget absorption. Maximum bounds were 0.017404287523673521 for Python and 0.018278705962038878 for Julia, against 0.03. |
+| Installed Python DOP853 | All 60 count and observable comparisons passed across seven cases and 17 sampled times. The largest error-to-bound ratio was 0.0067965567442638835. |
+| Same-FIR demonstrations | Birth, immigration–death and competing conversion bound both Python profiles to the same FIR and source references in each case. |
+| Serial replay and reciprocal readback | All 16 case/backend replay checks and 16 reciprocal receipts passed. Parallel replay was **NOT RUN** because the profiles expose serial execution. |
+| Competing-conversion allocation control | X survival and total counts were preserved. Both readers verified transport. Product and lexicographic joint comparisons failed as expected. |
+
+The [38 SSA comparisons](https://github.com/DRAGGON-Lab/FENIX/releases/download/m2-p05-evidence-e992c36/final-main-statistics.json)
+and [60 ODE comparisons](https://github.com/DRAGGON-Lab/FENIX/releases/download/m2-p05-evidence-e992c36/final-main-ode-comparisons.json)
+retain observed values and bounds. The evidence-only release includes the
+original combined-main archives and the final-main bundle, with a published
+SHA-256 manifest. The final-main archive SHA-256 is
+`86472abe56ea528995902c932d25bb96ebfe9581df0fc8d90ce5f2eb04768ec4`.
+The inventory SHA-256 is
+`74bd0b314f79b69df8e9b02fbb8d18420a83b5f729c3687e5bd1983f725d450d`.
+[Evidence release](https://github.com/DRAGGON-Lab/FENIX/releases/tag/m2-p05-evidence-e992c36)
+
+## EP-06 decision for PI review
+
+The requested decision is to accept the bounded M2 scientific milestone at
+commit `e992c36395f58ce8fa7d0a21c74c99fa912e9673`, tree
+`b275e7b05db1e11ea1a8e0131b744c43e4141290`. The scope covers the ratified
+single-compartment, count-space, serial direct SSA profiles in Python and
+Julia and the installed Python DOP853 bridge for eligible unscheduled dual
+P05 FIR 0.4.0. Julia P05 ODE, mathematical extensions and #100 remain outside
+the decision. The full packet identifies both installed environments, the
+exact mathematical and execution bindings, figures and data, replay
+guarantees, and review records.
+[Full decision packet](https://github.com/DRAGGON-Lab/FENIX/releases/download/m2-p05-evidence-e992c36/ep06-decision-packet.md)
+
+The tracker records all six child issues as completed, including
+[#40](https://github.com/DRAGGON-Lab/FENIX/issues/40#issuecomment-7291824727).
+**Decision status: pending explicit PI acceptance.** EP-06 remains open.
+[EP-06 decision request](https://github.com/DRAGGON-Lab/FENIX/issues/8#issuecomment-7291827247)
 
 ## Installed capability matrix
 

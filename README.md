@@ -22,8 +22,11 @@ Both packages provide the bounded P05 direct SSA profiles. The installed
 Python DOP853 bridge also accepts eligible unscheduled dual P05 FIR.
 See the [P05 capability and replay evidence](docs/verification/p05-beta/README.md),
 with runnable [Python](packages/python/README.md#restricted-direct-ssa-p05) and
-[Julia](packages/julia/README.md#restricted-direct-ssa-p05) examples. The M2
-scientific decision is pending.
+[Julia](packages/julia/README.md#restricted-direct-ssa-p05) examples. The
+[landed beta evidence](docs/verification/p05-beta/README.md#final-main-verification)
+passed verification and is published. The
+[EP-06 scientific decision](docs/verification/p05-beta/README.md#ep-06-decision-for-pi-review)
+awaits explicit PI acceptance.
 
 ## Concept
 
