@@ -450,7 +450,7 @@ correspondence. Use
 `read_run_record` checks exact result bytes and their bindings without replay.
 `read_preflight_record` checks failures against the supplied JSON inputs.
 See the P05 ADR and accepted reference packet for the model scope and numeric
-rules. P05 ODE execution requires its own backend profile.
+rules. Julia P05 ODE execution is outside the installed profile.
 
 From the repository root with Julia 1.10.13 and the package instantiated:
 
@@ -458,3 +458,19 @@ From the repository root with Julia 1.10.13 and the package instantiated:
 julia --startup-file=no --project=packages/julia packages/julia/test_native_ssa/runtests.jl
 julia --startup-file=no --project=packages/julia packages/julia/test_native_ssa/study.jl /tmp/fenix-julia-p05-study "$(git rev-parse HEAD)"
 ```
+
+
+Run a registered case from the repository root:
+
+```sh
+julia --startup-file=no --project=packages/julia packages/julia/examples/p05/ssa_example.jl run addition /tmp/fenix-julia-p05-addition
+julia --startup-file=no --project=packages/julia packages/julia/examples/p05/ssa_example.jl read /tmp/fenix-julia-p05-addition
+```
+
+Use `birth`, `death`, `immigration-death`, `conversion`, `addition`,
+`absorption`, or `competing-conversion`. The example writes the original
+Design, Experiment, verified FIR, execution settings, manifest and result,
+and a tidy `observations.csv`. The defaults are 32 replicates per stochastic
+case and one zero-budget absorption replicate. See the
+[P05 capability and replay evidence](../../docs/verification/p05-beta/README.md)
+for the installed conformance matrix.

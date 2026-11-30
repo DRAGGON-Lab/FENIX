@@ -98,9 +98,7 @@ end
 function special(name, profile)
     cases = Dict(case["id"] => case for case in registered_cases())
     if name == "execution-failure"
-        case = cases["birth"]
-        case["channels"][1]["rate"] = 1
-        spec = SSA.SSAExecutionSpec([0, 1], 2, 1, "0"^30 * "dc"; profile)
+        return budget_failure(profile)
     elseif name == "signed-grid"
         case = cases["absorption"]
         spec = SSA.SSAExecutionSpec([-0.0], 1, typemax(UInt64), "0"^32; profile)
@@ -112,7 +110,7 @@ function special(name, profile)
         spec = SSA.SSAExecutionSpec([0, 1, 3], 3, 0, "0"^32; profile)
     else
         case = cases["birth"]
-        spec = case_execution(case, profile)
+        spec = study_execution(case, profile)
     end
     case_sources(case)..., spec
 end
@@ -199,14 +197,14 @@ function read_all()
                 name = case["id"]
                 design, experiment = case_sources(case)
                 m, row = read_record(joinpath(OUTPUT, producer), name, design, experiment,
-                                     case_execution(case, profile); exported=true)
+                                     study_execution(case, profile); exported=true)
                 @assert m["status"] == "success"
                 push!(receipts, row)
             end
             case = last(cases)
             design, experiment = case_sources(case)
             m, row = read_record(joinpath(OUTPUT, "allocation", producer), case["id"],
-                                 design, experiment, case_execution(case, profile))
+                                 design, experiment, study_execution(case, profile))
             @assert m["status"] == "success"
             push!(receipts, merge(row, Dict("id" => "balanced-allocation")))
             for name in SPECIALS

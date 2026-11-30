@@ -4,6 +4,7 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 scripts="$root/conformance/native_ssa"
+beta_scripts="$root/conformance/p05_beta"
 
 stage() {
     local name=$1
@@ -48,7 +49,56 @@ offline() {
     stage statistics "$python" "$scripts/verify.py" compare "$output" || failed=1
     stage coverage "$python" "$scripts/evidence.py" coverage "$output" || failed=1
     stage lock-integrity check_locks || failed=1
+    if [ "$beta" = 1 ] && [ "$failed" = 0 ]; then
+        beta_offline "$wheel_python" "$archive" "$project" || failed=1
+    fi
     return "$failed"
+}
+
+beta_offline() {
+    local wheel_python=$1 archive=$2 project=$3
+    local failed=0
+    local plot_python="$scratch/plot/bin/python"
+    export MPLCONFIGDIR="$scratch/matplotlib"
+    stage beta-evidence-tests "$plot_python" -I -m unittest discover -s "$beta_scripts" -v || failed=1
+    stage beta-ode-tests "$wheel_python" -I -m unittest discover \
+        -s "$archive/packages/python/tests_native_p05_ode" -v || failed=1
+    stage beta-ode-packet "$wheel_python" -I "$root/conformance/p05_python_ode/installed.py" \
+        "$output/beta/ode-packet" --wheel "$output"/install/*.whl \
+        --requirements "$output/install/python-runtime.txt" --revision "$revision" --tree "$tree" || failed=1
+    stage beta-dual dual_examples "$wheel_python" "$archive" || failed=1
+    if stage beta-replay "$python" "$beta_scripts/replay.py" "$output" "$wheel_python" "$julia" "$archive" "$project"; then
+        stage beta-figures "$plot_python" -I "$beta_scripts/figures.py" "$output" || failed=1
+    else
+        failed=1
+    fi
+    if [ "$failed" = 0 ]; then
+        stage beta-verify "$python" "$beta_scripts/bundle.py" verify "$output" || failed=1
+    fi
+    return "$failed"
+}
+
+dual_examples() {
+    local wheel_python=$1 archive=$2 case_name
+    mkdir "$output/beta/dual" || return
+    for case_name in birth immigration-death competing-conversion; do
+        "$wheel_python" -I "$archive/packages/python/examples/p05/dual_example.py" \
+            "$case_name" "$output/beta/dual/$case_name" || return
+    done
+}
+
+prepare_beta_plotting() {
+    local project="$root/conformance/oscillators"
+    cp "$project/uv.lock" "$output/install/plot.uv.lock" || return
+    cp "$project/pyproject.toml" "$output/install/plot.pyproject.toml" || return
+    UV_PROJECT_ENVIRONMENT="$scratch/plot" "$uv" sync --project "$project" --python "$python" --locked
+}
+
+prepare_beta_sources() {
+    git archive "$revision" conformance/p05_beta conformance/p05_python_ode \
+        conformance/native_ssa spec/execution/proposals/ADR-P05-Python-ODE.md \
+        >"$output/install/beta-tools.tar" || return
+    tar -xf "$output/install/beta-tools.tar" -C "$scratch/source"
 }
 
 check_locks() {
@@ -101,12 +151,19 @@ if [ "${1:-}" = --offline-worker ]; then
     python=$4
     julia=$5
     revision=$6
+    tree=$7
+    beta=$8
     offline
     exit
 fi
 
+beta=0
+if [ "${1:-}" = --beta ]; then
+    beta=1
+    shift
+fi
 if [ "$#" -ne 1 ]; then
-    echo "Usage: bash $0 NEW_OUTPUT_DIRECTORY" >&2
+    echo "Usage: bash $0 [--beta] NEW_OUTPUT_DIRECTORY" >&2
     exit 2
 fi
 if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
@@ -127,6 +184,9 @@ finalize() {
     if ! "$python" "$scripts/evidence.py" inventory "$output" "$revision" "$tree"; then
         status=1
     fi
+    if [ "$beta" = 1 ] && ! "$python" "$beta_scripts/bundle.py" inventory "$output"; then
+        status=1
+    fi
     rm -rf "$scratch"
     exit "$status"
 }
@@ -137,14 +197,27 @@ for name in references sources python-install julia-install offline-execution py
     mutation-preparation python-readback julia-readback statistics coverage lock-integrity; do
     printf 'NOT RUN\n' >"$output/stages/$name"
 done
+if [ "$beta" = 1 ]; then
+    for name in beta-references beta-sources beta-plot-install beta-evidence-tests beta-ode-tests beta-ode-packet \
+        beta-dual beta-replay beta-figures beta-verify; do
+        printf 'NOT RUN\n' >"$output/stages/$name"
+    done
+    stage beta-references "$python" "$beta_scripts/bundle.py" references "$output"
+fi
 stage references "$python" "$scripts/verify.py" references "$output"
 stage sources prepare_sources
+if [ "$beta" = 1 ]; then
+    stage beta-sources prepare_beta_sources
+fi
 failed=0
 stage python-install prepare_python || failed=1
 stage julia-install prepare_julia || failed=1
+if [ "$beta" = 1 ]; then
+    stage beta-plot-install prepare_beta_plotting || failed=1
+fi
 [ "$failed" -eq 0 ]
 
-worker=(bash "$scripts/run.sh" --offline-worker "$output" "$scratch" "$python" "$julia" "$revision")
+worker=(bash "$scripts/run.sh" --offline-worker "$output" "$scratch" "$python" "$julia" "$revision" "$tree" "$beta")
 case "$(uname -s)" in
     Linux)
         stage offline-execution sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" \

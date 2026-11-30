@@ -88,7 +88,7 @@ function study(directory, revision; export_inputs=false)
         name = case["id"]
         design, experiment = case_sources(case)
         fir = SSA.compile_experiment(design, experiment)
-        spec = case_execution(case)
+        spec = study_execution(case)
         if export_inputs
             for (suffix, raw) in (
                 ("design.json", SSA.to_json(design)),

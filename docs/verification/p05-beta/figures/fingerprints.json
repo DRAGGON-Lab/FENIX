@@ -1,0 +1,38 @@
+{
+  "generating_revision": "920f657c1e0a3000d68148927081557d5d5375d2",
+  "generating_tree": "6f0fc2efbb9f34d867f8c797a8f105cc72fdbaa6",
+  "inventory_sha256": "f42741f514c23e0e821873a4c7966d57d469aad0b50cba540ff9a07d1cc16998",
+  "bundle_fingerprints_sha256": "4245603b78ed273c3bbe205c27d710da19c25e8edd885bad8df10e26079823c3",
+  "figure_report_sha256": "8222a5996c795a5b8dad19ce9e9dd3dafafdcca88918d09a294e9111918db500",
+  "reference_checksums_sha256": "63193a726c4999594a4b0877c6feb3524dda4c02623a6f11ef260718668fbc7a",
+  "statistics_sha256": "97f440d0615510a65043092d60e5d390b8dbf35c66b74a9ea84bc9712b889af6",
+  "replay_sha256": "f0f22b596a9a25f8ca18df629359b668cba34a3e946975fee1b266738a174b7f",
+  "matplotlib": {
+    "version": "3.11.2",
+    "record_sha256": "3c4ede6ad4ccbdbb55955c225c771432e24462f5c0b73c4ebfaaf2a4506859d2"
+  },
+  "snapshots": {
+    "scheduled-addition.svg": {
+      "artifact_path": "beta/figures/addition/panels.svg",
+      "sha256": "29c92e96c50949cd04f03e2c9fbfbf3de1d74b872e4f61dfdcd7efc5e082eef5",
+      "plot_data": {
+        "addition/distributions.csv": "96e1d67c53b9b64e66c9e0bae3310059eaa13a0363f52c56a1f20c22b005dda6",
+        "addition/moments.csv": "ed33b2a09081bd2cabba48b6fc234f1917ae20532089b8275c2108ef0acb4b9c",
+        "addition/trajectories.csv": "4a42db8b46aa6d64fe2f0d18fa609ac35cc89b159c5cfae32932d1d8d2f03160"
+      },
+      "artifact_sha256": "5ad9f710b2df5c84c97bc2e2893010ec92b95c75176fc3f92244227f46ed44f5"
+    },
+    "allocation-python.svg": {
+      "artifact_path": "beta/figures/competing-conversion/allocation-python.svg",
+      "sha256": "e7f267c970a06ab04520dd5bd46eb1c38414ae5a179f4a05b0ff370f7f8a87cd",
+      "plot_data": {
+        "competing-conversion/allocation-bounds.csv": "62f75a1207178b3b5fc067db541c195a5ab263f440e2d6109d3f04ff43a35e36",
+        "competing-conversion/distributions.csv": "4858f9892d6254daf6fbde93cdb779707c68b87b14c6b7fcc7ccb929ff4de94e",
+        "competing-conversion/joint.csv": "e0502dbb7c9f543263e6273f4abfaea49154357156614315142fd4ceef0c74cf",
+        "competing-conversion/moments.csv": "a597140754fed4fcab34671b923cd9f686fe87e7d717900e684606f740a10c0f",
+        "competing-conversion/trajectories.csv": "92940dc4b67296eec4301a8a619c52828635e8430a027087955f632b5f077b45"
+      },
+      "artifact_sha256": "45160bf59e559fb6b450bcd00e0595f29459a294960ffc408fdde79fd9e2f63e"
+    }
+  }
+}

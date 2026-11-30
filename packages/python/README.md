@@ -580,9 +580,24 @@ uv run --project packages/python --locked --offline python -m unittest discover 
 uv run --project packages/python --locked --offline python packages/python/tests_native_ssa/study.py /tmp/fenix-python-p05-study "$(git rev-parse HEAD)"
 ```
 
-### P05 DOP853 bridge candidate
+Run a registered case from the repository root with the locked environment:
 
-The `fenix.ssa.ode` API in PR #114 provides a separate candidate profile for a
+```sh
+uv run --project packages/python --locked --offline python -I packages/python/examples/p05/ssa_example.py run addition /tmp/fenix-python-p05-addition
+uv run --project packages/python --locked --offline python -I packages/python/examples/p05/ssa_example.py read /tmp/fenix-python-p05-addition
+```
+
+Use `birth`, `death`, `immigration-death`, `conversion`, `addition`,
+`absorption`, or `competing-conversion`. The example writes the original
+Design, Experiment, verified FIR, execution settings, manifest and result,
+and a tidy `observations.csv`. The defaults are 32 replicates per stochastic
+case and one zero-budget absorption replicate. See the
+[P05 capability and replay evidence](../../docs/verification/p05-beta/README.md)
+for the installed conformance matrix.
+
+### P05 DOP853 bridge
+
+The `fenix.ssa.ode` API provides a separate installed profile for a
 verified dual-capability P05 FIR 0.4.0. Supply its original Design, Experiment
 and FIR to `run_p05_ode(design, experiment, fir, spec)`. Construct the frozen
 `P05ODEExecutionSpec` with explicit `observation_times`, `rtol`, `atol`,
@@ -593,5 +608,13 @@ settings. Pass the same verified inputs and original record bytes to
 The [ratification record](../../docs/verification/p05-python-ode-ratification.md)
 links the bounded contract and reference packet. The installed Python P05
 workflow runs the bridge against that packet and checks the shared positive-
-horizon FIR and producer build fingerprint. Independent implementation review
-and landed verification govern the installed dual-execution claim.
+horizon FIR and producer build fingerprint. The
+[#112 acceptance receipt](https://github.com/DRAGGON-Lab/FENIX/issues/112#issuecomment-7287993013)
+records landed verification.
+
+```sh
+uv run --project packages/python --locked --offline python -I packages/python/examples/p05/dual_example.py birth /tmp/fenix-python-p05-dual
+```
+
+The demo also accepts `immigration-death` and `competing-conversion`. Each
+case exports raw inputs and both profile records with a first-moment CSV.

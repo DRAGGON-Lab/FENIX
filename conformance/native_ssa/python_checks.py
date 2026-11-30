@@ -13,7 +13,7 @@ from fenix import ssa
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "packages/python/tests_native_ssa"))
-from study import PROFILE, cases, execution, sources
+from study import PROFILE, budget_failure, cases, execution, sources
 
 OUTPUT = Path(sys.argv[2])
 PEER = "julia-direct-ssa/0.1.0"
@@ -168,9 +168,7 @@ def identity_checks():
 def special(name, profile):
     by_id = {case["id"]: case for case in cases()}
     if name == "execution-failure":
-        case = by_id["birth"]
-        case["channels"][0]["rate"] = 1
-        spec = ssa.SSAExecutionSpec([0, 1], 2, 1, "0" * 30 + "dc", profile=profile)
+        return budget_failure(profile)
     elif name == "signed-grid":
         case = by_id["absorption"]
         spec = ssa.SSAExecutionSpec([-0.0], 1, 2**64 - 1, "0" * 32, profile=profile)

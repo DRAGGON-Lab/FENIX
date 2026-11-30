@@ -70,3 +70,10 @@ SHA-256 hashes. The runner also inventories partial evidence on failure. A
 fixed-seed retry uses the same revision, environment and settings. The
 scientific and engineering reviews apply to the exact hosted head. Human
 review and manual merge govern issue acceptance.
+
+
+For [#40 beta evidence](../../docs/verification/p05-beta/README.md), add
+`--beta` before the new output directory. The opt-in stage reuses these
+installations for the ODE packet, serial native replay and reciprocal
+readback, and exports scientific figures using the locked plotting project.
+The GitHub installed matrix exercises this mode.

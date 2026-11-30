@@ -7,82 +7,33 @@ import hashlib
 import json
 import statistics
 from collections import Counter
+from collections.abc import Callable
 from decimal import Decimal, localcontext
 from pathlib import Path
-from typing import Any
+from runpy import run_path
+from typing import Any, cast
 
 from fenix import ssa
 
 FIXTURES = Path(__file__).resolve().parents[3] / "conformance/ssa"
 PROFILE = "python-direct-ssa/0.1.0"
 REPLICATES = 32_768
+EXAMPLE = run_path(
+    str(Path(__file__).resolve().parents[1] / "examples/p05/ssa_example.py")
+)
 
 
 def load(name: str) -> Any:
     return json.loads((FIXTURES / name).read_bytes())
 
 
-def sources(case: dict[str, Any]) -> tuple[ssa.Design, ssa.Experiment]:
-    names = list(case["initial"])
-    reactions, parameters, assignments = [], [], []
-    for i, channel in enumerate(case["channels"]):
-        reactant, product = channel["from"], channel["to"]
-        rate = f"k{i}"
-        parameters.append(
-            {"id": rate, "unit": "events/s" if reactant is None else "1/s"}
-        )
-        assignments.append({"id": rate, "value": channel["rate"]})
-        reactions.append(
-            {
-                "id": f"r{i}",
-                "microscopic_rate": rate,
-                "reactants": []
-                if reactant is None
-                else [{"state": reactant, "count": 1}],
-                "products": [] if product is None else [{"state": product, "count": 1}],
-            }
-        )
-    addition = case.get("addition")
-    schedule = (
-        []
-        if addition is None
-        else [
-            {
-                "time": addition["time"],
-                "additions": [{"state": "x", "count": addition["count"]}],
-            }
-        ]
-    )
-    header = {"schema_version": "0.4.0", "revision": 1}
-    design = ssa.Design(
-        header
-        | {
-            "id": "model",
-            "kind": "Design",
-            "compartment": {"volume": 1, "unit": "L"},
-            "states": [{"id": name, "unit": "molecule"} for name in names],
-            "parameters": parameters,
-            "reactions": reactions,
-            "capabilities": {"ode": False, "ssa": True},
-        }
-    )
-    experiment = ssa.Experiment(
-        header
-        | {
-            "id": "trial",
-            "kind": "Experiment",
-            "design": design.reference,
-            "parameters": assignments,
-            "initial_counts": [
-                {"state": name, "count": count}
-                for name, count in case["initial"].items()
-            ],
-            "observables": [{"id": name, "state": name} for name in names],
-            "interventions": schedule,
-        },
-        design,
-    )
-    return design, experiment
+sources = cast(
+    Callable[[dict[str, Any]], tuple[ssa.Design, ssa.Experiment]], EXAMPLE["sources"]
+)
+budget_failure = cast(
+    Callable[[str], tuple[ssa.Design, ssa.Experiment, ssa.SSAExecutionSpec]],
+    EXAMPLE["budget_failure"],
+)
 
 
 def comparison(samples: list[int], pmf: list[Decimal]) -> dict[str, Any]:
@@ -177,17 +128,10 @@ def cases() -> list[dict[str, Any]]:
 
 
 def execution(case: dict[str, Any], profile: str = PROFILE) -> ssa.SSAExecutionSpec:
-    seed = hashlib.sha256(
-        b"fenix.p05.conformance.seed.v1\0" + case["id"].encode("ascii")
-    ).hexdigest()[:32]
-    absorption = case["id"] == "absorption"
-    return ssa.SSAExecutionSpec(
-        case["observation_times"],
-        1 if absorption else REPLICATES,
-        0 if absorption else 10_000,
-        seed,
-        profile=profile,
+    build = cast(
+        Callable[[dict[str, Any], int, str], ssa.SSAExecutionSpec], EXAMPLE["execution"]
     )
+    return build(case, REPLICATES, profile)
 
 
 def study(target: Path, revision: str, *, export_inputs: bool = False) -> None:
