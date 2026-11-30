@@ -1,7 +1,53 @@
-# Native Python M0 BioIR
+# Native Python FENIX
 
 Provisional distribution `fenix-bio`, module `fenix`, version `0.0.0`, pending
 package governance ADR-P06. Python 3.12+; the runtime JCS dependency is `rfc8785>=0.1.4,<0.2`. Julia is not required.
+
+## M0 biological authoring
+
+`fenix.authoring` projects one fixed-volume `Strain` with one
+`MolecularComponent` into the native M0 BioIR documents. Declare `NoGrowth()`,
+a molecular-count port, and one production output and decay input on that
+port. Supply rates as native `ParameterAssignment` values in `molecule/s` and
+`1/s`. Supply the initial count in `molecule` through the component's
+`initial_count` or one native `InitialCount` in `Conditions.intracellular`.
+Port references carry the strain, component, and port IDs.
+
+`Sample.from_strain(..., profile="m0", design_id=..., design_revision=...)`
+uses the sample ID as the Experiment ID. `commit_design(sample)` returns the
+native Design, and `commit_experiment(sample, design=design, observations=...)`
+links the supplied Design after checking its identity. Use a new source revision
+when replacing a committed scientific definition. Native `replace_content`
+checks the revision against its predecessor.
+
+An `Assay` accepts one sample, a shared observation list, and a `Simulation`
+with `backend="scipy"`, method `DOP853` or `Radau`, observation times in seconds,
+and explicit `rtol`, `atol`, `max_step` and `max_nfev`. `assay.run()` returns
+immutable measurements ordered by time and declared observation. Each row
+represents a molecular count per representative cell with replicate index zero.
+If any stage fails, `AssayRunError` carries the sample ID, stage, and original
+diagnostic. The previous successful snapshot remains available.
+
+After a successful run, inspect `assay.last_run.experiments[sample.id]` and its
+`source_design`, `assay.last_run.firs[sample.id]`, and
+`assay.last_run.records[sample.id]`. The native record retains the manifest
+and result bytes for `fenix.results.RunRecord.from_json`.
+
+Run the [GFP authoring example](../../examples/m0/authoring.py) with the
+installed package. Pass `--method Radau` to select the other solver.
+
+```sh
+python -I /path/to/FENIX/examples/m0/authoring.py
+```
+
+From the repository root, run the authoring tests against the native sources,
+FIR witnesses, and approved P04 numerical references.
+
+```sh
+uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_authoring -v
+```
+
+## Native M0 BioIR content
 
 `fenix.bioir` provides immutable, keyword-only dataclasses for the ratified
 [P01 M0 subset](../../spec/bioir/proposals/ADR-P01.md). `DesignContent` and
@@ -50,8 +96,7 @@ content_json = experiment.to_json()
 All IDs, revisions, quantities and collections are explicit. Only fixed `kind`
 and `schema_version` tokens have defaults. Collections require tuples of exact
 native value types; lists, mappings and subclasses are rejected as nested values.
-These strict boundaries are deliberate M0 reproducibility constraints. An
-ergonomic builder layer remains future work and is outside this delivery.
+These strict boundaries are deliberate M0 reproducibility constraints.
 `Quantity` accepts built-in `int`/`float` only, excluding booleans, nonfinite values
 and integers outside `[-(2^53-1), 2^53-1]`. Quantities are nonnegative; compartment
 volume must be positive. Exact units are `L`, `molecule`, `molecule/s`, `1/s`,
