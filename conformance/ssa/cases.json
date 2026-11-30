@@ -1,0 +1,14 @@
+{
+  "status": "proposed",
+  "time_unit": "s",
+  "count_unit": "molecule",
+  "volume_L": 1,
+  "cases": [
+    {"id":"birth","channels":[{"from":null,"to":"x","rate":2}],"initial":{"x":2},"observation_times":[0,0.5,2],"marginals":[0.5,2]},
+    {"id":"death","channels":[{"from":"x","to":null,"rate":0.5}],"initial":{"x":8},"observation_times":[0,1,3],"marginals":[1,3]},
+    {"id":"immigration-death","channels":[{"from":null,"to":"x","rate":2},{"from":"x","to":null,"rate":0.5}],"initial":{"x":4},"observation_times":[0,1,3],"marginals":[1,3]},
+    {"id":"conversion","channels":[{"from":"x","to":"y","rate":0.75}],"initial":{"x":12,"y":3},"observation_times":[0,0.5,2],"marginals":[0.5,2]},
+    {"id":"addition","channels":[{"from":"x","to":null,"rate":0.5}],"initial":{"x":4},"addition":{"time":1,"count":3},"observation_times":[0,0.5,1,2],"marginals":[0.5,1,2]},
+    {"id":"absorption","channels":[{"from":"x","to":null,"rate":0.5}],"initial":{"x":0},"observation_times":[0,1,3],"marginals":[]}
+  ]
+}

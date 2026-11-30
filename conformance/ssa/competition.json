@@ -1,0 +1,11 @@
+{
+  "id": "competing-conversion",
+  "initial": {"x": 12, "y": 0, "z": 0},
+  "channels": [
+    {"from": "x", "to": "y", "rate": 0.25},
+    {"from": "x", "to": "z", "rate": 0.75}
+  ],
+  "observation_times": [0, 0.5, 2],
+  "marginals": [0.5, 2],
+  "cdf_projections": ["x", "y", "z", "joint-lexicographic"]
+}

@@ -1,0 +1,46 @@
+{
+  "selection": [
+    {"id":"abstract-exact-cut","rates":[0,1,0,1,0],"uniform":"0x1p-1","index":3},
+    {"id":"reachable-exact-cut","rates":[0,1,0,9007199254740991,0],"uniform":"0x1p-53","index":3},
+    {"id":"rounded-prefix-loss","rates":[9007199254740992,1,1],"uniform":"0x1.fffffffffffffp-1","index":1},
+    {"id":"minimum-subnormal","rates":["0x0.0000000000001p-1022"],"uniform":"0x1p-53","index":0}
+  ],
+  "boundary": [
+    {"id":"zero-grid","now":0,"sample":0,"horizon":0,"action":"sample-stop","wait_draws":0,"select_draws":0},
+    {"id":"absorption","now":0,"sample":2,"horizon":2,"action":"sample-stop","wait_draws":0,"select_draws":0},
+    {"id":"reactivation","now":0,"sample":1,"horizon":2,"addition":1,"action":"add-sample","wait_draws":0,"select_draws":0},
+    {"id":"exact-event","now":0,"sample":1,"horizon":2,"candidate":1,"action":"react-sample","wait_draws":1,"select_draws":1},
+    {"id":"observation-retains-clock","now":0,"sample":1,"horizon":2,"candidate":1.5,"action":"sample-keep","wait_draws":1,"select_draws":0},
+    {"id":"addition-wins","now":0,"sample":1,"horizon":2,"candidate":1,"addition":1,"action":"add-sample","wait_draws":1,"select_draws":0},
+    {"id":"event-at-horizon","now":0,"sample":1,"horizon":1,"candidate":1,"action":"react-sample-stop","wait_draws":1,"select_draws":1},
+    {"id":"addition-at-horizon","now":0,"sample":1,"horizon":1,"candidate":1,"addition":1,"action":"add-sample-stop","wait_draws":1,"select_draws":0},
+    {"id":"event-beyond-horizon","now":0,"sample":1,"horizon":1,"candidate":2,"budget":0,"action":"sample-stop","wait_draws":1,"select_draws":0},
+    {"id":"due-event-no-budget","now":0,"sample":1,"horizon":1,"candidate":1,"budget":0,"action":"resource-exhaustion","wait_draws":1,"select_draws":0},
+    {"id":"nonadvancing-clock","now":1,"sample":2,"horizon":2,"candidate":1,"action":"numerical-arithmetic","wait_draws":1,"select_draws":0}
+  ],
+  "rejection": [
+    {"id":"negative-initial-count","input":"-1","expected":"input"},
+    {"id":"fractional-count-token","input":"1.0","expected":"input"},
+    {"id":"exponent-count-token","input":"1e0","expected":"input"},
+    {"id":"boolean-count-token","input":"true","expected":"input"},
+    {"id":"over-limit-count","input":"9007199254740992","expected":"input"},
+    {"id":"birth-at-count-limit","input":"x=9007199254740991; due source","expected":"count-range"},
+    {"id":"conversion-at-product-limit","input":"x=1; y=9007199254740991; due x->y","expected":"count-range"},
+    {"id":"addition-overflow","input":"x=9007199254740991; add x+=1","expected":"count-range"},
+    {"id":"no-propensity-from-ode","input":"P02 FIR with SSA request","expected":"capability"},
+    {"id":"p08-ssa-ineligible","input":"P08 FIR with SSA request","expected":"capability"},
+    {"id":"p10-ssa-ineligible","input":"P10 FIR with SSA request","expected":"capability"},
+    {"id":"hill-hazard","input":"Hill propensity AST","expected":"capability"},
+    {"id":"second-order","input":"2x->y","expected":"capability"},
+    {"id":"explicit-time-dependence","input":"a(t,x)=t*x","expected":"capability"},
+    {"id":"growth","input":"time-varying compartment volume","expected":"capability"},
+    {"id":"unsupported-intervention","input":"set count or remove molecules","expected":"capability"},
+    {"id":"duplicate-addition-time","input":"two interventions at t=1","expected":"input"},
+    {"id":"invalid-update-vector","input":"x->y with S(x)=+1,S(y)=+1","expected":"source-identity"},
+    {"id":"stale-experiment","input":"valid FIR with stale Experiment digest","expected":"source-identity"},
+    {"id":"truncated-replicates","input":"success result missing one declared replicate","expected":"input"},
+    {"id":"total-overflow","input":"two largest finite binary64 hazards","expected":"numerical-arithmetic"},
+    {"id":"waiting-time-overflow","input":"smallest subnormal total and U near zero","expected":"numerical-arithmetic"},
+    {"id":"rng-wrap","input":"request block after 2^64-1","expected":"rng-exhaustion"}
+  ]
+}

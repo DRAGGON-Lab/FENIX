@@ -1,0 +1,236 @@
+{
+  "design": {
+    "content": {
+      "kind": "Design",
+      "schema_version": "0.4.0",
+      "id": "birth_design",
+      "revision": 1,
+      "compartment": {
+        "volume": 1,
+        "unit": "L"
+      },
+      "states": [
+        {
+          "id": "x",
+          "unit": "molecule"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "alpha",
+          "unit": "events/s"
+        }
+      ],
+      "reactions": [
+        {
+          "id": "birth",
+          "reactants": [],
+          "products": [
+            {
+              "state": "x",
+              "count": 1
+            }
+          ],
+          "microscopic_rate": "alpha"
+        }
+      ],
+      "capabilities": {
+        "ode": true,
+        "ssa": true
+      }
+    },
+    "digest": "93c121842e8a8ec79882298efafb7877ac7de276264c1468c6633c7103b8bdaf"
+  },
+  "experiment": {
+    "content": {
+      "kind": "Experiment",
+      "schema_version": "0.4.0",
+      "id": "birth_experiment",
+      "revision": 1,
+      "design": {
+        "schema_version": "0.4.0",
+        "id": "birth_design",
+        "revision": 1,
+        "digest": "93c121842e8a8ec79882298efafb7877ac7de276264c1468c6633c7103b8bdaf"
+      },
+      "parameters": [
+        {
+          "id": "alpha",
+          "value": 2
+        }
+      ],
+      "initial_counts": [
+        {
+          "state": "x",
+          "count": 2
+        }
+      ],
+      "observables": [
+        {
+          "id": "count",
+          "state": "x"
+        }
+      ],
+      "interventions": []
+    },
+    "digest": "02ee715fe9b5b48bcfed8dfcbaf5438720ebf2b37c6f8f78459a0737e4ec14d5"
+  },
+  "fir": {
+    "model": {
+      "schema_version": "0.4.0",
+      "time_unit": "s",
+      "compartment": {
+        "volume": 1,
+        "unit": "L"
+      },
+      "states": [
+        {
+          "id": "x",
+          "unit": "molecule",
+          "initial_count": 2
+        }
+      ],
+      "parameters": [
+        {
+          "id": "alpha",
+          "unit": "events/s",
+          "value": 2
+        }
+      ],
+      "reactions": [
+        {
+          "id": "birth",
+          "reactants": [],
+          "products": [
+            {
+              "state": "x",
+              "count": 1
+            }
+          ],
+          "updates": [
+            {
+              "state": "x",
+              "delta": 1
+            }
+          ],
+          "microscopic_rate": "alpha",
+          "deterministic_flux": {
+            "parameter": "alpha"
+          }
+        }
+      ],
+      "equations": [
+        {
+          "state": "x",
+          "terms": [
+            {
+              "reaction": "birth",
+              "weight": 1
+            }
+          ]
+        }
+      ],
+      "observables": [
+        {
+          "id": "count",
+          "state": "x"
+        }
+      ],
+      "interventions": [],
+      "capabilities": {
+        "ode": true,
+        "ssa": true
+      }
+    },
+    "provenance": {
+      "design": {
+        "schema_version": "0.4.0",
+        "id": "birth_design",
+        "revision": 1,
+        "digest": "93c121842e8a8ec79882298efafb7877ac7de276264c1468c6633c7103b8bdaf"
+      },
+      "experiment": {
+        "schema_version": "0.4.0",
+        "id": "birth_experiment",
+        "revision": 1,
+        "digest": "02ee715fe9b5b48bcfed8dfcbaf5438720ebf2b37c6f8f78459a0737e4ec14d5"
+      }
+    }
+  },
+  "execution": {
+    "kind": "SSAExecutionSpec",
+    "schema_version": "0.1.0",
+    "profile": "python-direct-ssa/0.1.0",
+    "observation_times": [
+      0
+    ],
+    "replicate_count": 1,
+    "max_events": 0,
+    "root_seed": "00000000000000000000000000000000"
+  },
+  "manifest": {
+    "kind": "SSARunManifest",
+    "schema_version": "0.1.0",
+    "status": "success",
+    "sources": {
+      "design": {
+        "schema_version": "0.4.0",
+        "id": "birth_design",
+        "revision": 1,
+        "digest": "93c121842e8a8ec79882298efafb7877ac7de276264c1468c6633c7103b8bdaf"
+      },
+      "experiment": {
+        "schema_version": "0.4.0",
+        "id": "birth_experiment",
+        "revision": 1,
+        "digest": "02ee715fe9b5b48bcfed8dfcbaf5438720ebf2b37c6f8f78459a0737e4ec14d5"
+      }
+    },
+    "fir_digest": "d8d8d6193b6cc490dafca92d0bc0de153f0f395f992c64a64435a75b17d58f59",
+    "execution": {
+      "kind": "SSAExecutionSpec",
+      "schema_version": "0.1.0",
+      "profile": "python-direct-ssa/0.1.0",
+      "observation_times": [
+        0
+      ],
+      "replicate_count": 1,
+      "max_events": 0,
+      "root_seed": "00000000000000000000000000000000"
+    },
+    "backend": {
+      "profile": "python-direct-ssa/0.1.0",
+      "engine_build": "illustrative",
+      "numerical_environment": "illustrative",
+      "rng": "philox4x32-10",
+      "rng_version": "illustrative",
+      "stream_policy": "fenix.p05.philox4x32-10.v1"
+    },
+    "result_sha256": "4176ce66435e0b2a9658d1250ccf231db0c44eeba04b7ff18bc8c44d76fd5750",
+    "reaction_counts": [
+      0
+    ]
+  },
+  "preflight_failure": {
+    "kind": "SSARunManifest",
+    "schema_version": "0.1.0",
+    "status": "failure",
+    "phase": "preflight",
+    "category": "input",
+    "sources": null,
+    "fir_digest": null,
+    "execution": null,
+    "backend": {
+      "profile": "python-direct-ssa/0.1.0",
+      "engine_build": "illustrative",
+      "numerical_environment": "illustrative",
+      "rng": "philox4x32-10",
+      "rng_version": "illustrative",
+      "stream_policy": "fenix.p05.philox4x32-10.v1"
+    },
+    "completed_replicates": 0,
+    "failed_replicate": null,
+    "last_clock": null,
+    "applied_events": null
+  }
+}
