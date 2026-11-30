@@ -96,3 +96,9 @@ it never imports the native packages. This extends regression coverage without
 changing the previously accepted alpha revision or adding a supported profile.
 Copy each workflow with its companion `production_decay` file to run outside
 the checkout. These consistency checks do not establish authenticated execution.
+
+## Circuit dynamics notebooks
+
+The [Python circuit notebooks](notebooks/README.md) include rendered diagrams,
+trajectories and equilibrium analyses for the two accepted P10 ODE templates,
+a reference toggle ODE, a reference nonlinear SSA and a reference delay model.
