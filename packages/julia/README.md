@@ -441,7 +441,9 @@ evidence for the bounded models.
 ### Restricted direct SSA (P05)
 
 `Fenix.SSA` provides immutable P05 `Design` and `Experiment` values,
-native `compile_experiment` and source-verified `read_fir`. Use
+native `compile_experiment` and `read_fir`. A standalone read checks declared
+provenance structurally. Supply both sources to verify exact producer
+correspondence. Use
 `SSAExecutionSpec` and `solve_ssa` for either P05 FIR capability variant.
 `run_experiment` captures manifest and result bytes. The
 `run_experiment_json` entry point also captures preflight failures.

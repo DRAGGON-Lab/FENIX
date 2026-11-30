@@ -12,6 +12,7 @@ end
 function _compartment!(value)
     checked = _object(value, "volume unit")
     _equal(checked["unit"], "L")
+    checked["volume"] isa Dict && _fail("compartment volume must be a fixed scalar", "capability")
     checked["volume"] = _number(checked["volume"]; positive=true)
 end
 function _dual(value)
@@ -47,12 +48,16 @@ function _rates!(value; units, values)
     end
     _index(rows, "id"; nonempty=true)
 end
-function _counts!(value, lo, hi; nonempty=false, channel=false)
+function _counts!(value, lo, hi; nonempty=false, channel=false, addition=false)
     rows = _array(value)
     for item in rows
         row = _object(item, "state count")
         _id(row["state"])
-        row["count"] = _integer(row["count"], lo, channel ? MAX_COUNT : hi)
+        row["count"] = _integer(row["count"], addition ? -MAX_COUNT : lo, channel ? MAX_COUNT : hi)
+        if addition && row["count"] < 0
+            _fail("scheduled removals are ineligible", "capability")
+        end
+        row["count"] >= lo || _fail("expected a positive count addition")
         if channel && row["count"] != 1
             _fail("only unit reaction multiplicity is eligible", "capability")
         end
@@ -99,6 +104,7 @@ function _reactions!(value, states, rates; fir, dual)
             _fail("only source, sink and distinct-state conversion channels are eligible", "capability")
         all(state -> haskey(states, state), union(keys(reactants), keys(products))) ||
             _fail("reaction refers to undeclared state", "source-identity")
+        row["microscopic_rate"] isa Dict && _fail("hazards require a microscopic parameter ID", "capability")
         key = _id(row["microscopic_rate"])
         haskey(rates, key) || _fail("reaction refers to undeclared rate", "source-identity")
         _equal(rates[key]["unit"], isempty(reactants) ? "events/s" : "1/s", "source-identity")
@@ -125,9 +131,12 @@ end
 function _schedule!(value; normalize=false)
     rows = _array(value)
     for item in rows
+        if item isa Dict && haskey(item, "time") && (haskey(item, "set_counts") || haskey(item, "removals"))
+            _fail("only scheduled count additions are eligible", "capability")
+        end
         row = _object(item, "time additions")
         row["time"] = _number(row["time"]; positive=true)
-        additions = _counts!(row["additions"], 1, MAX_COUNT; nonempty=true)
+        additions = _counts!(row["additions"], 1, MAX_COUNT; nonempty=true, addition=true)
         if normalize
             row["additions"] = _ordered(additions)
         end
@@ -273,16 +282,25 @@ to_json(fir::FIR) = _emit(to_dict(fir))
 compile_experiment(design::Design, experiment::Experiment) =
     FIR(_project(design, experiment), Dict("design" => reference(design), "experiment" => reference(experiment)), Val(:checked))
 
+"""
+Validate FIR mathematics and the shape of any declared producer references.
+
+Supply both source documents to verify exact producer correspondence. An
+expected digest checks only the canonical mathematical identity.
+"""
 function read_fir(raw; design=nothing, experiment=nothing, expected_digest=nothing)
-    envelope = _object(_parse(raw), "model provenance")
+    value = _parse(raw)
+    if value isa Dict && get(value, "model", nothing) isa Dict
+        version = get(value["model"], "schema_version", nothing)
+        version isa String && _equal(version, VERSION, "capability")
+    end
+    envelope = _object(value, "model provenance")
     model = _model!(envelope["model"])
     sources = envelope["provenance"]
     if sources !== nothing
         for item in values(_object(sources, "design experiment"))
             _reference!(item)
         end
-        design isa Design && experiment isa Experiment ||
-            _fail("linked FIR requires exact source documents", "source-identity")
     end
     fir = FIR(model, sources, Val(:checked))
     if design !== nothing || experiment !== nothing

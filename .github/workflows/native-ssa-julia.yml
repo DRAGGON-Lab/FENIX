@@ -11,14 +11,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: julia-actions/setup-julia@v2
         with:
           version: '1.10.13'
       - run: shasum -a 256 -c conformance/ssa/SHA256SUMS
       - name: Verify an extracted source archive in a clean depot
         run: |
+          revision=$(git rev-parse HEAD)
           archive=$(mktemp -d)
-          git archive HEAD packages/julia conformance/julia_ode conformance/ssa | tar -x -C "$archive"
+          git archive HEAD packages/julia conformance/julia_ode conformance/ssa \
+            conformance/canonicalization/inputs/fir-standalone.input \
+            spec/community/examples spec/oscillators/examples/three-strain | tar -x -C "$archive"
           cd "$archive"
           export JULIA_DEPOT_PATH="$RUNNER_TEMP/p05-julia-depot"
           export JULIA_LOAD_PATH='@:@stdlib'
@@ -26,7 +31,7 @@ jobs:
           export JULIA_PKG_OFFLINE=true
           julia --startup-file=no --project=conformance/julia_ode -e 'using Fenix; @assert realpath(pathof(Fenix)) == realpath("packages/julia/src/Fenix.jl")'
           julia --startup-file=no --project=conformance/julia_ode packages/julia/test_native_ssa/runtests.jl
-          julia --startup-file=no --project=conformance/julia_ode packages/julia/test_native_ssa/study.jl "$RUNNER_TEMP/julia-p05-study" "$GITHUB_SHA"
+          julia --startup-file=no --project=conformance/julia_ode packages/julia/test_native_ssa/study.jl "$RUNNER_TEMP/julia-p05-study" "$revision"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -40,6 +40,36 @@ include("support.jl")
     @test_throws SSA.SSAError SSA.read_fir(JSON.json(mutated); design, experiment)
 end
 
+@testset "P05 standalone linked FIR and verified producer correspondence" begin
+    witness, design, experiment, fir = load_witness()
+    raw = SSA.to_json(fir)
+    for options in (NamedTuple(), (; expected_digest=SSA.digest(fir)), (; design, experiment))
+        checked = SSA.read_fir(raw; options...)
+        @test SSA.to_dict(checked)["provenance"] == SSA.to_dict(fir)["provenance"]
+        @test SSA.identity_bytes(checked) == SSA.identity_bytes(fir)
+        @test SSA.identity_bytes(checked) == read(joinpath(FIXTURES, "wire-example.jcs"))
+    end
+    @test_throws SSA.SSAError SSA.read_fir(raw; expected_digest="0"^64)
+    @test_throws SSA.SSAError SSA.read_fir(raw; design)
+    @test_throws SSA.SSAError SSA.read_fir(raw; experiment)
+    value = JSON.parse(raw)
+    value["provenance"]["experiment"]["digest"] = "invalid"
+    @test_throws SSA.SSAError SSA.read_fir(JSON.json(value))
+    value["provenance"]["experiment"]["digest"] = "0"^64
+    stale = JSON.json(value)
+    standalone = SSA.read_fir(stale; expected_digest=SSA.digest(fir))
+    @test SSA.identity_bytes(standalone) == SSA.identity_bytes(fir)
+    @test_throws SSA.SSAError SSA.read_fir(stale; design, experiment)
+    revised = SSA.Experiment(merge(SSA.content(experiment), Dict("revision" => 2)), design)
+    @test_throws SSA.SSAError SSA.read_fir(raw; design, experiment=revised)
+    spec = SSA.SSAExecutionSpec([0.0], 1, 0, "0"^32)
+    captured = SSA.run_experiment_json(SSA.to_json(design), SSA.to_json(experiment), SSA.to_json(spec); fir_raw=stale)
+    @test JSON.parse(captured.manifest)["category"] == "source-identity"
+    record = SSA.run_experiment(design, experiment, spec)
+    @test_throws SSA.SSAError SSA.read_run_record(record.manifest, record.result; design, experiment,
+                                                  fir=standalone, spec)
+end
+
 @testset "P05 Philox and exact selection" begin
     vectors = catalog("rng-vectors.json")
     words(row, field) = Tuple(parse.(UInt32, row[field]; base=16))
@@ -172,3 +202,5 @@ end
                                  fir=model, spec=exec).manifest == failure.manifest
     end
 end
+
+include("rejections.jl")
