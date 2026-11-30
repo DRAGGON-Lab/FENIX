@@ -75,7 +75,8 @@ prepare_python() {
     local project="$scratch/source/packages/python"
     "$uv" --version || return
     "$python" --version || return
-    "$uv" build --project "$project" --wheel --out-dir "$output/install" || return
+    "$uv" build --project "$project" --wheel --out-dir "$scratch/dist" || return
+    cp "$scratch"/dist/*.whl "$output/install/" || return
     "$uv" venv --python "$python" "$scratch/venv" || return
     "$uv" export --project "$project" --locked --no-dev --no-emit-project \
         -o "$output/install/python-runtime.txt" || return
