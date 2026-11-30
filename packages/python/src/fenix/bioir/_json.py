@@ -43,7 +43,7 @@ def _number(token: str, path: str, numeric_policy: str) -> int | float:
 
 def _visit(value: Any, path: str = "", numeric_policy: str = "p01") -> Any:
     if isinstance(value, _NumberToken):
-        return _number(value, path, numeric_policy)
+        return value if numeric_policy == "tokens" else _number(value, path, numeric_policy)
     if isinstance(value, str):
         try:
             value.encode("utf-8", errors="strict")
@@ -78,6 +78,14 @@ def parse_json(raw: str | bytes, *, numeric_policy: str = "p01") -> Any:
     """
     if numeric_policy not in ("p01", "p03"):
         raise ValueError("unknown numeric policy")
+    return _parse(raw, numeric_policy)
+
+
+def _parse_json_tokens(raw: str | bytes) -> Any:
+    return _parse(raw, "tokens")
+
+
+def _parse(raw: str | bytes, numeric_policy: str) -> Any:
     if type(raw) is bytes:
         try:
             text = raw.decode("utf-8", errors="strict")
