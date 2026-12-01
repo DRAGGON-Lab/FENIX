@@ -97,7 +97,10 @@ changing the previously accepted alpha revision or adding a supported profile.
 Copy each workflow with its companion `production_decay` file to run outside
 the checkout. These consistency checks do not establish authenticated execution.
 
-## Circuit dynamics notebooks
+## Python notebooks
+
+The [M0 GFP notebooks](notebooks/README.md#m0-biological-authoring) show how to
+declare a strain with `fenix.authoring` and reuse it across independent assays.
 
 The [Python circuit notebooks](notebooks/README.md) include rendered diagrams,
 trajectories and equilibrium analyses for the two accepted P10 ODE templates,
