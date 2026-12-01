@@ -1,7 +1,9 @@
 # Native Python M0 BioIR
 
-Provisional distribution `fenix-bio`, module `fenix`, version `0.0.0`, pending
-package governance ADR-P06. Python 3.12+; the runtime JCS dependency is `rfc8785>=0.1.4,<0.2`. Julia is not required.
+The `fenix-bio` distribution provides the `fenix` import. Its `1.0.0`
+candidate follows the [P06 compatibility matrix](../../spec/compatibility/compatibility-matrix.json).
+Python package metadata requires Python 3.12 or later. The initial verified
+installation target is defined by the matrix. The Python package installs independently.
 
 `fenix.bioir` provides immutable, keyword-only dataclasses for the ratified
 [P01 M0 subset](../../spec/bioir/proposals/ADR-P01.md). `DesignContent` and
