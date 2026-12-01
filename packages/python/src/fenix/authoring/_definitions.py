@@ -7,6 +7,8 @@ from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
+from ._equations import HillRepressed, LinearWithDecay, Params, Symbol, _Expression
+from ._equations import PortRef as PortRef
 
 
 def _freeze_metadata(value: object) -> object:
@@ -28,13 +30,6 @@ class PortSpec:
     kind: str
 
 
-@dataclass(frozen=True, slots=True)
-class PortRef:
-    owner_id: str
-    component_id: str
-    port_id: str
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConstitutiveProduction:
     parameter_id: str
@@ -49,11 +44,20 @@ class FirstOrderDecay:
 class Function:
     id: str
     _: KW_ONLY
-    model: ConstitutiveProduction | FirstOrderDecay
+    model: ConstitutiveProduction | FirstOrderDecay | None = None
     inputs: Sequence[PortRef] = ()
     outputs: Sequence[PortRef] = ()
+    equation: HillRepressed | LinearWithDecay | Symbol | _Expression | None = None
+    params: Params | None = None
 
     def __post_init__(self) -> None:
+        if (self.model is None) == (self.equation is None):
+            raise ValueError("Function requires exactly one of model or equation")
+        if self.equation is not None:
+            if type(self.params) is not Params or self.inputs or self.outputs:
+                raise ValueError("equation functions require Params for all bindings")
+        elif self.params is not None:
+            raise ValueError("model functions use inputs and outputs for port bindings")
         object.__setattr__(self, "inputs", tuple(self.inputs))
         object.__setattr__(self, "outputs", tuple(self.outputs))
 

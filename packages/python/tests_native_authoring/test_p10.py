@@ -10,8 +10,11 @@ from fenix.authoring import (
     Assay,
     AssayRunError,
     Chassis,
+    Function,
     GateParameters,
     GeneticNetwork,
+    HillRepressed,
+    LinearWithDecay,
     Medium,
     Metabolism,
     MolecularComponent,
@@ -23,6 +26,7 @@ from fenix.authoring import (
     OscillatorParameter,
     OscillatorSample,
     ParameterValue,
+    Params,
     Population,
     PortRef,
     PortSpec,
@@ -31,6 +35,7 @@ from fenix.authoring import (
     SignalTransport,
     Simulation,
     Strain,
+    Symbol,
     commit_design,
     commit_experiment,
 )
@@ -144,7 +149,212 @@ def author(experiment):
     ]
 
 
+def author_component_functions(source, *, inline):
+    legacy, observations = author(source)
+    (strain,) = legacy.strains
+    network = strain.genetic_network
+    values = {
+        row.parameter: (row.value, row.unit) for row in legacy.conditions.parameters
+    }
+    input_, output, decay = (Symbol(name) for name in ("input", "output", "decay"))
+    hill = (
+        Symbol("basal")
+        + Symbol("induced") / (1 + (input_ / Symbol("threshold")) ** Symbol("hill_n"))
+        - decay * output
+    )
+    linear = Symbol("rate") * input_ - decay * output
+    functions = {}
+    for gate in legacy.gates:
+        p = gate.parameters
+        functions[gate.transcript.component_id] = Function(
+            gate.id,
+            equation=hill if inline else HillRepressed(),
+            params=Params(
+                input=gate.sensor,
+                output=gate.transcript,
+                basal=values[p.basal],
+                induced=values[p.induced],
+                decay=values[p.mrna_decay],
+                threshold=values[p.threshold],
+                hill_n=values[p.hill_n],
+            ),
+        )
+        functions[gate.protein.component_id] = Function(
+            f"translate_{gate.role}",
+            equation=linear if inline else LinearWithDecay(),
+            params=Params(
+                input=gate.transcript,
+                output=gate.protein,
+                rate=values[p.translation],
+                decay=values[p.protein_decay],
+            ),
+        )
+    components = [
+        replace(component, functions=[functions[component.id]])
+        for component in network.components
+    ]
+    return OscillatorSample.from_strain(
+        legacy.id,
+        replace(strain, genetic_network=replace(network, components=components)),
+        initial_counts=legacy.conditions.initial_counts,
+        design_id=legacy.design_id,
+        design_revision=legacy.design_revision,
+    ), observations
+
+
 class TestP10Authoring(unittest.TestCase):
+    def test_component_owned_equations_preserve_native_bytes(self):
+        source = experiment_for("single-cell")
+        witness = oscillators.FIR.from_json(
+            (FIXTURES / "single-cell" / "fir.json").read_bytes(),
+            experiment=source,
+        )
+        authored_bytes = {}
+        for inline in (False, True):
+            sample, observations = author_component_functions(source, inline=inline)
+            for method in ("DOP853", "Radau"):
+                with self.subTest(inline=inline, method=method):
+                    simulation = Simulation(
+                        times=(0.0, 5.0, 10.0),
+                        backend="scipy",
+                        method=method,
+                        rtol=1e-8,
+                        atol=1e-9,
+                        max_step=5.0,
+                        max_nfev=10_000,
+                    )
+                    assay = Assay(
+                        "component_owned",
+                        samples=[sample],
+                        observations=observations,
+                        simulation=simulation,
+                    )
+                    self.assertEqual(len(assay.run()), 9)
+                    run = assay.last_run
+                    experiment = run.experiments[sample.id]
+                    fir = run.firs[sample.id]
+                    self.assertEqual(
+                        experiment.design.canonical_content_bytes(),
+                        source.design.canonical_content_bytes(),
+                    )
+                    self.assertEqual(
+                        experiment.canonical_content_bytes(),
+                        source.canonical_content_bytes(),
+                    )
+                    self.assertEqual(fir.model_bytes(), witness.model_bytes())
+                    self.assertEqual(fir.identity_bytes(), witness.identity_bytes())
+                    self.assertEqual(
+                        fir.to_dict()["provenance"], witness.to_dict()["provenance"]
+                    )
+                    artifacts = (
+                        experiment.design.to_bytes(),
+                        experiment.to_bytes(),
+                        fir.to_bytes(),
+                    )
+                    if inline:
+                        self.assertEqual(artifacts, authored_bytes[method])
+                    else:
+                        authored_bytes[method] = artifacts
+                    native = oscillators.run_experiment(
+                        source, simulation._execution_spec()
+                    )
+                    self.assertEqual(
+                        run.records[sample.id].result_bytes, native.result_bytes
+                    )
+
+    def test_component_owned_projection_diagnostics(self):
+        source = experiment_for("single-cell")
+        sample, _ = author_component_functions(source, inline=False)
+        (strain,) = sample.strains
+        network = strain.genetic_network
+        first, *rest = network.components
+        (function,) = first.functions
+        bindings = dict(function.params.bindings)
+        with self.assertRaises(TypeError):
+            function.params.bindings["decay"] = (1, "1/s")
+        cases = (
+            (replace(function, equation=Symbol("output")), "HillRepressed"),
+            (
+                replace(
+                    function,
+                    params=Params(**{**bindings, "threshold": (1, "molecule")}),
+                ),
+                "threshold.*molecule/L",
+            ),
+            (
+                replace(
+                    function,
+                    params=Params(**{**bindings, "input": strain.port("missing")}),
+                ),
+                "unresolved.*input",
+            ),
+            (
+                replace(
+                    function,
+                    params=Params(**{**bindings, "input": strain.port("protein3")}),
+                ),
+                "input.*density_out",
+            ),
+            (
+                replace(
+                    function,
+                    params=Params(
+                        **{**bindings, "input": strain.port("protein2", "density")}
+                    ),
+                ),
+                "input.*p3",
+            ),
+            (
+                replace(
+                    function,
+                    params=Params(**{**bindings, "output": strain.port("mrna2")}),
+                ),
+                "output.*m1",
+            ),
+        )
+        for changed, message in cases:
+            with self.subTest(message=message):
+                components = [replace(first, functions=[changed]), *rest]
+                candidate = replace(
+                    sample,
+                    strains=[
+                        replace(
+                            strain,
+                            genetic_network=replace(network, components=components),
+                        )
+                    ],
+                )
+                with self.assertRaisesRegex(ValueError, f"mrna1.*not1.*{message}"):
+                    commit_design(candidate)
+
+    def test_component_owned_rejects_duplicate_experiment_assignments(self):
+        source = experiment_for("single-cell")
+        sample, observations = author_component_functions(source, inline=False)
+        design = commit_design(sample)
+        assignment = ParameterValue("par_b1", value=0.01, unit="molecule/s")
+        conditions = sample.conditions
+        for duplicate, diagnostic in (
+            (replace(conditions, parameters=[assignment]), "/content/parameters"),
+            (
+                replace(
+                    conditions,
+                    initial_counts=[
+                        *conditions.initial_counts[:-1],
+                        conditions.initial_counts[0],
+                    ],
+                ),
+                "DUPLICATE_ID at /content/initial_counts",
+            ),
+        ):
+            with self.assertRaisesRegex(
+                oscillators.OscillatorValidationError, diagnostic
+            ):
+                commit_experiment(
+                    replace(sample, conditions=duplicate),
+                    design=design,
+                    observations=observations,
+                )
+
     def test_component_initial_count_preserves_source(self):
         source = experiment_for("single-cell")
         sample, observations = author(source)

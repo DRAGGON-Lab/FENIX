@@ -49,19 +49,36 @@ uv run --project packages/python --locked --offline python -m unittest discover 
 
 ## P10 repressilator authoring
 
-Use `OscillatorSample` with profile `repressilator.single_cell.v1` or
-`repressilator.three_strain.v1`. Assign the native template roles explicitly to
-the strains, molecular components, and `NotGate` declarations. Gate inputs
-resolve through typed owner-scoped ports. The community template also declares
-a fixed-volume `Medium`, signal synthesis and loss, and both directions of
-transport between each intracellular signal pool and its medium pool.
+Use `OscillatorSample.from_strain(...)` to author the six-state single-cell
+template as a `GeneticNetwork` of molecular components. Give each component one
+`Function` with an `equation` and immutable `Params`. A transcript uses
+`HillRepressed()` with a repressor density `input`, a transcript count `output`,
+and `basal`, `induced`, `threshold`, `hill_n` and `decay` scalar bindings.
+A protein uses `LinearWithDecay()` with a transcript count `input`, a protein
+count `output`, and `rate` and `decay` bindings. Ports use owner-scoped
+`PortRef`s and scalars use explicit `(value, unit)` pairs.
 
-`OscillatorParameter` declares the parameter's role, unit, and basis.
-`OscillatorConditions` supplies separate values and units, owner-scoped
-initial counts, and fixed populations for the community strains. A component
-may supply its initial count through `initial_count`. Supply a count once per
-component. The native P10 constructors validate topology, exact bindings,
-quantities and assignment completeness.
+The same bindings work with inline equations. For example, create
+`rate = Symbol("rate")`, `input_port = Symbol("input")`,
+`decay = Symbol("decay")` and `output_port = Symbol("output")`, then use
+`equation=rate * input_port - decay * output_port`. Commit recognizes the
+exact expression structures of the P10 laws and validates their port roles and
+units. The adapter derives the gate and parameter declarations for the Design
+and places the scalar assignments and initial counts in the Experiment. Errors
+in an equation or its bindings identify the owning component and function.
+
+The explicit `OscillatorSample` constructor also supports
+`repressilator.single_cell.v1` and `repressilator.three_strain.v1` with
+`NotGate` declarations. The community template declares a fixed-volume
+`Medium`, signal synthesis and loss, and both directions of transport between
+each intracellular signal pool and its medium pool.
+
+With the explicit constructor, `OscillatorParameter` declares each parameter's
+role, unit, and basis. `OscillatorConditions` supplies separate values and
+units, owner-scoped initial counts, and fixed populations for the community
+strains. A component may supply its count through `initial_count`. Supply a
+count once per component. The native P10 constructors validate topology, exact
+bindings, quantities and assignment completeness.
 
 Use the same `commit_design`, `commit_experiment`, `Assay`, and `Simulation`
 entry points as M0. The resulting native P10 Experiment exposes its Design
