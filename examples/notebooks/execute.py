@@ -21,7 +21,7 @@ NOTEBOOKS = {
 def check_outputs(notebook, minimum_figures):
     nbformat.validate(notebook)
     figures = sum(
-        "image/png" in output.get("data", {})
+        bool({"image/png", "image/svg+xml"} & output.get("data", {}).keys())
         for cell in notebook.cells
         if cell.cell_type == "code"
         for output in cell.outputs

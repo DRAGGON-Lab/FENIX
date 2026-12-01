@@ -127,3 +127,13 @@ class Translation:
 @dataclass(frozen=True, slots=True)
 class Decay:
     """First-order loss of the owning molecule."""
+
+
+_INPUT, _OUTPUT, _DECAY = (Symbol(name) for name in ("input", "output", "decay"))
+_HILL = (
+    Symbol("basal")
+    + Symbol("induced") / (1 + (_INPUT / Symbol("threshold")) ** Symbol("hill_n"))
+    - _DECAY * _OUTPUT
+)
+_TRANSLATION = Symbol("rate") * _INPUT
+_LINEAR = _TRANSLATION - _DECAY * _OUTPUT
