@@ -1,12 +1,17 @@
 """Verify retained commit/tree proof and packet bytes without ephemeral Git objects."""
 
 import base64
+import gzip
 import hashlib
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
+RETAINED_LOCKS = {
+    "conformance/julia_ode/Manifest.toml": "julia.Manifest.toml.gz",
+    "packages/python/uv.lock": "python.uv.lock.gz",
+}
 
 
 def object_id(kind, raw):
@@ -82,10 +87,14 @@ def main():
     )
     fingerprints = json.loads(raw)["sha256"]
     assert set(fingerprints) == inventory
+    blob_ids = {row["path"]: row["oid"] for row in rows}
     for name, expected in fingerprints.items():
-        path = ROOT / name
+        retained = RETAINED_LOCKS.get(name)
+        path = HERE / retained if retained else ROOT / name
         assert not path.is_symlink() and path.resolve().is_relative_to(ROOT)
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == expected, name
+        content = gzip.decompress(path.read_bytes()) if retained else path.read_bytes()
+        assert hashlib.sha256(content).hexdigest() == expected, name
+        assert object_id("blob", content) == blob_ids[name], name
     print(
         f"PASS retained commit/tree proof and all {len(inventory)} packet fingerprints (no Git or network)"
     )

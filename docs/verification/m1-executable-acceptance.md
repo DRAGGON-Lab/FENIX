@@ -81,3 +81,9 @@ cross-language conformance/installation #35, each through a focused PR. Do not
 close EP-05 until all native implementation and integration requirements and
 applicable parent acceptance are satisfied. This record does not prematurely
 claim that CI, merge, tracker closure or any native implementation has occurred.
+
+The offline audit retains the exact two reviewed lock blobs alongside its tree
+proof. It verifies the decompressed bytes against both the existing packet
+SHA-256 and the reviewed Git blob ID. This lets the historical acceptance
+remain reproducible after P06 updates the live dependency locks. The installed
+M1 gate independently verifies the live locks and its own run receipts.
