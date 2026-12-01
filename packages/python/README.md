@@ -47,6 +47,31 @@ FIR witnesses, and approved P04 numerical references.
 uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_authoring -v
 ```
 
+## P10 repressilator authoring
+
+Use `OscillatorSample` with profile `repressilator.single_cell.v1` or
+`repressilator.three_strain.v1`. Assign the native template roles explicitly to
+the strains, molecular components, and `NotGate` declarations. Gate inputs
+resolve through typed owner-scoped ports. The community template also declares
+a fixed-volume `Medium`, signal synthesis and loss, and both directions of
+transport between each intracellular signal pool and its medium pool.
+
+`OscillatorParameter` declares the parameter's role, unit, and basis.
+`OscillatorConditions` supplies separate values and units, owner-scoped
+initial counts, and fixed populations for the community strains. A component
+may supply its initial count through `initial_count`. Supply a count once per
+component. The native P10 constructors validate topology, exact bindings,
+quantities and assignment completeness.
+
+Use the same `commit_design`, `commit_experiment`, `Assay`, and `Simulation`
+entry points as M0. The resulting native P10 Experiment exposes its Design
+through `experiment.design`. Measurements carry the native
+`representative_cell` or `environment_total` count basis. The
+[single-cell notebook](../../examples/notebooks/single_cell_circuits.ipynb) and
+[three-strain notebook](../../examples/notebooks/community_oscillators.ipynb)
+show the topology in Python and check the native bytes against the accepted
+P10 witnesses.
+
 ## Native M0 BioIR content
 
 `fenix.bioir` provides immutable, keyword-only dataclasses for the ratified

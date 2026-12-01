@@ -9,11 +9,11 @@ from ._definitions import (
     ConstitutiveProduction,
     FirstOrderDecay,
     MolecularComponent,
-    NoGrowth,
     Observation,
     PortRef,
     Sample,
     Strain,
+    _require_fixed_strain,
 )
 
 
@@ -42,18 +42,11 @@ def commit_design(sample: Sample) -> bioir.DesignDocument:
         raise ValueError("sample profile must be 'm0'")
     strain = sample.strain
     chassis = strain.chassis
-    if type(chassis.metabolism.growth_law) is not NoGrowth:
-        raise ValueError("M0 requires NoGrowth()")
-    for field, value in (
-        ("expression_capacity", chassis.metabolism.expression_capacity),
-        ("mass_per_cell", chassis.mass_per_cell),
-        ("permeability", strain.permeability),
-        ("removal_rate", strain.removal_rate),
-    ):
-        if value is not None:
-            raise ValueError(f"M0 does not support {field}")
+    _require_fixed_strain(strain, "M0")
 
     component = _component(sample)
+    if strain.role is not None or component.role is not None:
+        raise ValueError("M0 does not support template roles")
     if component.compartment != strain.id:
         raise ValueError(f"M0 component compartment must be {strain.id!r}")
     ports = tuple(bioir.Port(id=port.id, kind=port.kind) for port in component.ports)

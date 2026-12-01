@@ -1,4 +1,4 @@
-"""Preflight, execute and atomically publish a single M0 sample."""
+"""Preflight, execute and atomically publish a single ODE sample."""
 
 from __future__ import annotations
 
@@ -7,13 +7,14 @@ from dataclasses import KW_ONLY, dataclass, field
 from threading import Lock
 from types import MappingProxyType
 
-from .. import results
+from .. import oscillators, results
 from ..bioir import ExperimentDocument
 from ..compiler import compile_experiment
 from ..execution import ODEExecutionSpec
 from ..fir import FIRDocument
+from ._commit import commit_design, commit_experiment
 from ._definitions import Observation, Sample
-from ._m0 import commit_design, commit_experiment
+from ._oscillator import OscillatorSample
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,11 +35,11 @@ class Simulation:
 
     def _execution_spec(self) -> ODEExecutionSpec:
         if self.backend != "scipy":
-            raise ValueError("M0 simulation backend must be 'scipy'")
+            raise ValueError("ODE simulation backend must be 'scipy'")
         if type(self.replicates) is not int or self.replicates != 1:
-            raise ValueError("M0 simulation requires one replicate")
+            raise ValueError("ODE simulation requires one replicate")
         if self.root_seed is not None or self.max_events is not None:
-            raise ValueError("M0 simulation does not support root_seed or max_events")
+            raise ValueError("ODE simulation does not support root_seed or max_events")
         rtol, atol, max_step, max_nfev = (
             self.rtol,
             self.atol,
@@ -47,7 +48,7 @@ class Simulation:
         )
         if rtol is None or atol is None or max_step is None or max_nfev is None:
             raise ValueError(
-                "M0 simulation requires explicit rtol, atol, max_step and max_nfev"
+                "ODE simulation requires explicit rtol, atol, max_step and max_nfev"
             )
         return ODEExecutionSpec(
             time_grid=tuple(self.times),
@@ -79,9 +80,9 @@ class RunResult:
     """
 
     measurements: tuple[Measurement, ...]
-    experiments: Mapping[str, ExperimentDocument]
-    firs: Mapping[str, FIRDocument]
-    records: Mapping[str, results.RunRecord]
+    experiments: Mapping[str, ExperimentDocument | oscillators.Experiment]
+    firs: Mapping[str, FIRDocument | oscillators.FIR]
+    records: Mapping[str, results.RunRecord | oscillators.RunRecord]
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "measurements", tuple(self.measurements))
@@ -106,7 +107,7 @@ class AssayRunError(RuntimeError):
 class Assay:
     id: str
     _: KW_ONLY
-    samples: Sequence[Sample]
+    samples: Sequence[Sample | OscillatorSample]
     observations: Sequence[Observation]
     simulation: Simulation
     _run_lock: Lock = field(default_factory=Lock, init=False, repr=False)
@@ -115,7 +116,7 @@ class Assay:
     def __post_init__(self) -> None:
         samples = tuple(self.samples)
         if len(samples) != 1:
-            raise ValueError("M0 authoring requires exactly one sample per assay")
+            raise ValueError("authoring requires exactly one sample per assay")
         object.__setattr__(self, "samples", samples)
         object.__setattr__(self, "observations", tuple(self.observations))
 
@@ -136,42 +137,35 @@ class Assay:
             raise AssayRunError(sample.id, "concurrency", diagnostic) from diagnostic
         stage = "design"
         try:
-            design = commit_design(sample)
-            stage = "experiment"
-            experiment = commit_experiment(
-                sample, design=design, observations=self.observations
-            )
+            experiment: ExperimentDocument | oscillators.Experiment
+            if isinstance(sample, OscillatorSample):
+                oscillator_design = commit_design(sample)
+                stage = "experiment"
+                experiment = commit_experiment(
+                    sample, design=oscillator_design, observations=self.observations
+                )
+            else:
+                design = commit_design(sample)
+                stage = "experiment"
+                experiment = commit_experiment(
+                    sample, design=design, observations=self.observations
+                )
             stage = "execution_settings"
             spec = self.simulation._execution_spec()
             stage = "compilation"
-            fir = compile_experiment(experiment)
-            fir.model.require_capability(spec.profile)
-            stage = "execution"
-            record = results.run_experiment(experiment, spec)
+            fir: FIRDocument | oscillators.FIR
+            record: results.RunRecord | oscillators.RunRecord
+            if isinstance(experiment, oscillators.Experiment):
+                fir = oscillators.compile_experiment(experiment)
+                stage = "execution"
+                record = oscillators.run_experiment(experiment, spec)
+            else:
+                fir = compile_experiment(experiment)
+                fir.model.require_capability(spec.profile)
+                stage = "execution"
+                record = results.run_experiment(experiment, spec)
             stage = "measurements"
-            result = record.result
-            columns = {id: index for index, id in enumerate(result.observable_ids)}
-            # The native result follows normalized FIR order. Restore assay order.
-            ordered = tuple(
-                (observation.id, columns[observation.id])
-                for observation in self.observations
-            )
-            measurements = tuple(
-                Measurement(
-                    sample_id=sample.id,
-                    replicate=0,
-                    time_s=time,
-                    observable_id=observable_id,
-                    state_id=result.observable_state_ids[column],
-                    value=values[column],
-                    unit=result.observable_units[column],
-                    count_basis="representative_cell",
-                )
-                for time, values in zip(
-                    result.times, result.observable_values, strict=True
-                )
-                for observable_id, column in ordered
-            )
+            measurements = _measurements(sample.id, self.observations, record)
             published = RunResult(
                 measurements=measurements,
                 experiments={sample.id: experiment},
@@ -184,3 +178,46 @@ class Assay:
             raise AssayRunError(sample.id, stage, diagnostic) from diagnostic
         finally:
             self._run_lock.release()
+
+
+def _measurements(
+    sample_id: str,
+    observations: Sequence[Observation],
+    record: results.RunRecord | oscillators.RunRecord,
+) -> tuple[Measurement, ...]:
+    if isinstance(record, oscillators.RunRecord):
+        data = record.result.to_dict()
+        times = data["times"]
+        values = data["observable_values"]
+        ids = data["observable_ids"]
+        states = data["observable_state_ids"]
+        units = data["observable_units"]
+        scopes = data["observable_scopes"]
+    else:
+        result = record.result
+        times = result.times
+        values = result.observable_values
+        ids = result.observable_ids
+        states = result.observable_state_ids
+        units = result.observable_units
+        scopes = ("representative_cell",) * len(ids)
+
+    columns = {observable_id: index for index, observable_id in enumerate(ids)}
+    # The native result follows normalized FIR order. Restore assay order.
+    ordered = [
+        (observation.id, columns[observation.id]) for observation in observations
+    ]
+    return tuple(
+        Measurement(
+            sample_id=sample_id,
+            replicate=0,
+            time_s=time,
+            observable_id=observable_id,
+            state_id=states[column],
+            value=row[column],
+            unit=units[column],
+            count_basis=scopes[column],
+        )
+        for time, row in zip(times, values, strict=True)
+        for observable_id, column in ordered
+    )
