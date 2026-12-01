@@ -62,7 +62,7 @@ record for the approved scope and the remaining gates. Native implementation,
 installed conformance and human acceptance are tracked on
 [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
 
-[Proposed ADR-P06](compatibility/proposals/ADR-P06.md) and its candidate
-[compatibility matrix](compatibility/proposals/compatibility-matrix.json) define
-the #41 review scope for independent package and wire versioning. Stable
-support and package metadata changes require PI ratification and verification.
+[ADR-P06](compatibility/proposals/ADR-P06.md) and the ratified
+[compatibility matrix](compatibility/compatibility-matrix.json) govern independent
+package and wire versioning. The [ratification record](../docs/verification/p06-ratification.md)
+identifies the review pair and the remaining stable release gate.

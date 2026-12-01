@@ -468,3 +468,12 @@ bridge for eligible unscheduled dual P05 FIR 0.4.0. Julia P05 ODE,
 mathematical extensions and #100 retain their separate scope.
 [PI approval receipt](https://github.com/DRAGGON-Lab/FENIX/pull/116#issuecomment-7293174680) ·
 [Accepted evidence](verification/p05-beta/README.md#ep-06-pi-acceptance)
+
+## Ratified P06 package and wire compatibility
+
+The PI ratified [ADR-P06](../spec/compatibility/proposals/ADR-P06.md) and the
+[compatibility matrix](../spec/compatibility/compatibility-matrix.json) for
+#41 at `473ad951267ace6c429e34f65bbe1718aeade2a7`. The
+[ratification record](verification/p06-ratification.md) binds the reviewed
+package version policy and bounded compatibility rows to their fingerprints.
+The stable release decision remains pending under #44.

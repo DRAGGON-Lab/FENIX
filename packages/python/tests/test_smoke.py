@@ -7,7 +7,7 @@ import fenix
 
 class TestScaffold(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(fenix.__version__, "0.0.0")
+        self.assertEqual(fenix.__version__, "1.0.0")
 
     def test_content_api_boundary(self):
         from fenix.bioir import DesignContent, ExperimentContent

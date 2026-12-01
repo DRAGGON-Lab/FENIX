@@ -310,7 +310,7 @@ wheels = [
 
 [[package]]
 name = "fenix-bio"
-version = "0.0.0"
+version = "1.0.0"
 source = { directory = "../../packages/python" }
 dependencies = [
     { name = "numpy" },

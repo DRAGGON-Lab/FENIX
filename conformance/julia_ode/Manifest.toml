@@ -403,7 +403,7 @@ version = "1.5.1"
 deps = ["Dates", "JSON", "LinearAlgebra", "OrdinaryDiffEqRosenbrock", "OrdinaryDiffEqTsit5", "SHA", "SciMLBase"]
 path = "../../packages/julia"
 uuid = "b4f55250-ad5c-424b-a32f-effb8741a28b"
-version = "0.0.0"
+version = "1.0.0"
 
 [[deps.FileWatching]]
 uuid = "7b1f6079-737a-58dc-b8bc-7a2ca5c1b5ee"

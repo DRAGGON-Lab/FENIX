@@ -1,6 +1,6 @@
 {
   "matrix_version": 1,
-  "status": "proposed",
+  "status": "ratified",
   "source_commit": "cffe535ba797b7cb8667f36b97445f5c98628ee7",
   "install_baseline": {
     "runner": "ubuntu-24.04",
