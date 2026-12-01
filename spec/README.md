@@ -61,3 +61,8 @@ reviewed bytes and proposal labels as historical records. Use the ratification
 record for the approved scope and the remaining gates. Native implementation,
 installed conformance and human acceptance are tracked on
 [#84](https://github.com/DRAGGON-Lab/FENIX/issues/84).
+
+[Proposed ADR-P06](compatibility/proposals/ADR-P06.md) and its candidate
+[compatibility matrix](compatibility/proposals/compatibility-matrix.json) define
+the #41 review scope for independent package and wire versioning. Stable
+support and package metadata changes require PI ratification and verification.
