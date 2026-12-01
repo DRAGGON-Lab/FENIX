@@ -10,10 +10,10 @@
 ## Circuit dynamics
 
 - [Single-cell circuits](single_cell_circuits.ipynb) authors the native
-  repressilator ODE by registering transcripts and proteins, then attaching
-  equations with unit-bearing bindings. It compares that run with four seeded
-  reference SSA trajectories and follows a reference toggle switch from both
-  basins.
+  repressilator ODE by assembling transcripts and proteins that already
+  carry their equations and unit-bearing bindings. It compares that run with
+  four seeded reference SSA trajectories and follows a reference toggle switch
+  from both basins.
 - [Community oscillators](community_oscillators.ipynb) tracks expression, phase
   and signal balance in a native three-strain repressilator. Its authoring cells
   bind one NOT gate per strain and explicitly connect signal pools to the medium.

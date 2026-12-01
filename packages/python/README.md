@@ -6,16 +6,15 @@ package governance ADR-P06. Python 3.12+; the runtime JCS dependency is `rfc8785
 ## M0 biological authoring
 
 `fenix.authoring` projects one fixed-volume `Strain` with one component into
-the native M0 BioIR documents. Declare `NoGrowth()` and attach
-`ConstitutiveProduction` and `FirstOrderDecay` functions to a `Protein` such
-as GFP. Each function binds to the protein's amount by default. Supply rates
-as native `ParameterAssignment` values in `molecule/s` and
+the native M0 BioIR documents. Construct a `MolecularComponent` or `Protein`
+with its `ConstitutiveProduction` and `FirstOrderDecay` functions, then pass
+it to `GeneticNetwork(..., components=[gfp])`. Declare `NoGrowth()` on the
+chassis. The functions bind to the component's amount port by default.
+Supply rates as native `ParameterAssignment` values in `molecule/s` and
 `1/s`. Supply the initial count in `molecule` through the component's
 `initial_count` or one native `InitialCount` in `Conditions.intracellular`.
-Use `gfp.amount` for observations. M0 projects the amount port from a typed
-component, and its observations must target that port. Explicit
-`MolecularComponent`, `PortSpec`, and owner-scoped `PortRef` declarations
-are also supported.
+For observations, use `strain.port(gfp.id)` with explicitly declared ports
+or `gfp.amount` with a typed protein.
 
 `Sample.from_strain(..., profile="m0", design_id=..., design_revision=...)`
 uses the sample ID as the Experiment ID. `commit_design(sample)` returns the
@@ -53,11 +52,15 @@ uv run --project packages/python --locked --offline python -m unittest discover 
 
 ## P10 repressilator authoring
 
-Use `GeneticNetworkBuilder` to register each `Transcript` and `Protein` once,
-then use `add_function(component, function)` to wire their equations. Pass the
-immutable `build()` snapshot to the strain. The builder retains registration
-order and can continue editing after each snapshot. Components can also take
-functions and an initial count at construction.
+Construct each `MolecularComponent` with its functions, including each
+equation's `Params`, then assemble a `GeneticNetwork` from those components.
+`Transcript` and `Protein` are molecular components with built-in ports.
+To refer to a component before constructing it, use a local
+`PortRef(None, component_id, port_id)`. Commit resolves it within the strain.
+
+`GeneticNetworkBuilder` also accepts complete components and supports adding
+functions after registration. Each `build()` returns an immutable snapshot
+in registration order.
 
 For the six-state single-cell P10 template, give each transcript a
 `HillRepressed()` equation with a protein's `.density` as its `input` and
