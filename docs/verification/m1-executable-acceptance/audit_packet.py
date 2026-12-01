@@ -1,14 +1,18 @@
 """Verify retained commit/tree proof and packet bytes without ephemeral Git objects."""
 
+import argparse
 import base64
 import gzip
 import hashlib
 import json
+import subprocess
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
-RETAINED_LOCKS = {
+RETAINED_FILES = {
+    ".github/workflows/community-reference.yml": "community-reference.yml.gz",
     "conformance/julia_ode/Manifest.toml": "julia.Manifest.toml.gz",
     "packages/python/uv.lock": "python.uv.lock.gz",
 }
@@ -89,7 +93,7 @@ def main():
     assert set(fingerprints) == inventory
     blob_ids = {row["path"]: row["oid"] for row in rows}
     for name, expected in fingerprints.items():
-        retained = RETAINED_LOCKS.get(name)
+        retained = RETAINED_FILES.get(name)
         path = HERE / retained if retained else ROOT / name
         assert not path.is_symlink() and path.resolve().is_relative_to(ROOT)
         content = gzip.decompress(path.read_bytes()) if retained else path.read_bytes()
@@ -100,5 +104,33 @@ def main():
     )
 
 
+def stage(directory):
+    """Export the current scientific sources with their reviewed proof inputs."""
+    directory.mkdir(exist_ok=False)
+    paths = (
+        "conformance/community",
+        "spec/community",
+        "docs/verification/m1-executable-packet",
+        "docs/verification/m1-executable-packet.md",
+        "conformance/julia_ode/Project.toml",
+    )
+    with subprocess.Popen(
+        ["git", "archive", "HEAD", *paths], cwd=ROOT, stdout=subprocess.PIPE
+    ) as archive:
+        with tarfile.open(fileobj=archive.stdout, mode="r|") as source:
+            source.extractall(directory, filter="data")
+        if archive.wait():
+            raise RuntimeError("Could not export the current M1 packet")
+    for name, snapshot in RETAINED_FILES.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(gzip.decompress((HERE / snapshot).read_bytes()))
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", type=Path, help="materialize reviewed proof inputs")
+    args = parser.parse_args()
     main()
+    if args.stage is not None:
+        stage(args.stage)
