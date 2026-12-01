@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 import matplotlib.pyplot as plt
 import numpy as np
+from fenix.authoring import GateParameters, OscillatorParameter, ParameterValue
 from fenix.oscillators import (
     FIR,
     Design,
@@ -20,6 +21,62 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "spec/oscillators/examples"
 COLORS = ("#2166ac", "#b34a16", "#007c70")
 INK = "#25334a"
+
+
+def gate_parameters(index):
+    """Parameter IDs for a gate in the accepted P10 examples."""
+    return GateParameters(
+        basal=f"par_b{index}",
+        induced=f"par_h{index}",
+        mrna_decay=f"par_gm{index}",
+        translation=f"par_beta{index}",
+        protein_decay=f"par_gp{index}",
+        threshold=f"par_K{index}",
+        hill_n=f"par_n{index}",
+    )
+
+
+def reference_parameters(case):
+    """Label the P09 reference values with their P10 source units and roles."""
+    named_quantities = (
+        ("basal", "b", "molecule/s", "per_representative_cell"),
+        ("induced", "h", "molecule/s", "per_representative_cell"),
+        ("mrna_decay", "gm", "1/s", "first_order"),
+        ("translation", "beta", "1/s", "protein_per_transcript"),
+        ("protein_decay", "gp", "1/s", "first_order"),
+        ("threshold_density", "K", "molecule/L", "density"),
+        ("hill_n", "n", "1", "dimensionless"),
+    )
+    if case["id"] == "three-strain":
+        named_quantities += (
+            ("signal_synthesis", "sigma", "1/s", "signal_per_synthase"),
+            ("intracellular_signal_decay", "ga", "1/s", "first_order"),
+            ("medium_signal_decay", "ge", "1/s", "first_order"),
+            ("export", "out", "1/s", "first_order"),
+            ("import", "in", "1/s", "first_order"),
+        )
+    rows = []
+    for name, prefix, unit, basis in named_quantities:
+        for i, values in enumerate(case["parameters"][name], 1):
+            if isinstance(values, list):
+                rows.extend(
+                    (f"{prefix}{i}{j}", value, unit, basis)
+                    for j, value in enumerate(values, 1)
+                )
+            else:
+                rows.append((f"{prefix}{i}", values, unit, basis))
+    # Match the declaration order of the accepted source witness.
+    rows.sort(key=lambda row: row[0])
+    return (
+        [
+            OscillatorParameter(f"par_{role}", role=role, unit=unit, basis=basis)
+            for role, _, unit, basis in rows
+        ],
+        [
+            ParameterValue(f"par_{role}", value=value, unit=unit)
+            for role, value, unit, _ in rows
+        ],
+    )
 
 
 def verified_readback(design, experiment, fir, captured, template):
@@ -43,7 +100,20 @@ def verified_readback(design, experiment, fir, captured, template):
         readback["experiment"], design=saved_design, expected_digest=experiment.digest
     )
     saved_fir = FIR.from_json(readback["fir"], experiment=saved_experiment)
-    witness = FIR.from_json((FIXTURES / template / "fir.json").read_bytes())
+    fixture = FIXTURES / template
+    witness_design = Design.from_json((fixture / "design.json").read_bytes())
+    witness_experiment = Experiment.from_json(
+        (fixture / "experiment.json").read_bytes(), design=witness_design
+    )
+    witness = FIR.from_json((fixture / "fir.json").read_bytes())
+    assert (
+        saved_design.canonical_content_bytes()
+        == witness_design.canonical_content_bytes()
+    )
+    assert (
+        saved_experiment.canonical_content_bytes()
+        == witness_experiment.canonical_content_bytes()
+    )
     assert saved_fir.source_verified
     assert (
         saved_fir.identity_bytes() == fir.identity_bytes() == witness.identity_bytes()

@@ -20,7 +20,7 @@ from fenix.authoring import (
     Simulation,
     Strain,
 )
-from fenix.bioir import ParameterAssignment, Quantity
+from fenix.bioir import ExperimentDocument, ParameterAssignment, Quantity
 
 
 def build_assay(method: str = "DOP853") -> Assay:
@@ -96,6 +96,7 @@ def main() -> None:
     assert run is not None
     sample_id = assay.samples[0].id
     experiment = run.experiments[sample_id]
+    assert isinstance(experiment, ExperimentDocument)
     print(f"Design      {experiment.source_design.digest}")
     print(f"Experiment  {experiment.digest}")
     print(f"FIR         {run.firs[sample_id].digest}")

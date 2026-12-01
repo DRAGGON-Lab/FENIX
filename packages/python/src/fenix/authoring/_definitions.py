@@ -1,4 +1,4 @@
-"""Immutable biological definitions for the bounded M0 adapter."""
+"""Immutable biological definitions for the bounded authoring adapters."""
 
 from __future__ import annotations
 
@@ -66,6 +66,7 @@ class MolecularComponent:
     ports: Sequence[PortSpec]
     functions: Sequence[Function] = ()
     initial_count: Quantity | None = None
+    role: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ports", tuple(self.ports))
@@ -110,6 +111,7 @@ class Strain:
     genome_metadata: Mapping[str, object] | None = None
     permeability: object | None = None
     removal_rate: Quantity | None = None
+    role: str | None = None
 
     def __post_init__(self) -> None:
         if self.genome_metadata is not None:
@@ -119,6 +121,20 @@ class Strain:
 
     def port(self, component_id: str, port_id: str = "amount") -> PortRef:
         return PortRef(self.id, component_id, port_id)
+
+
+def _require_fixed_strain(strain: Strain, profile: str) -> None:
+    chassis = strain.chassis
+    if type(chassis.metabolism.growth_law) is not NoGrowth:
+        raise ValueError(f"{profile} requires NoGrowth()")
+    for name, value in (
+        ("expression_capacity", chassis.metabolism.expression_capacity),
+        ("mass_per_cell", chassis.mass_per_cell),
+        ("permeability", strain.permeability),
+        ("removal_rate", strain.removal_rate),
+    ):
+        if value is not None:
+            raise ValueError(f"{profile} does not support {name}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

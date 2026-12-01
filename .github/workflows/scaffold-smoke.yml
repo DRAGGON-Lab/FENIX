@@ -65,7 +65,7 @@ jobs:
         run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_documents -v
       - name: Test native FIR validation, normalization and compilation
         run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_fir -v
-      - name: Check Python M0 authoring
+      - name: Check Python M0 and P10 authoring
         run: |
           uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_authoring -v
           uv run --project packages/python --locked --offline ruff check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py

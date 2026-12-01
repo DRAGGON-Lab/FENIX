@@ -1,6 +1,7 @@
-"""Biological authoring for the single-sample Python M0 workflow."""
+"""Biological authoring for M0 GFP and P10 repressilator workflows."""
 
 from ._assay import Assay, AssayRunError, Measurement, RunResult, Simulation
+from ._commit import commit_design, commit_experiment
 from ._definitions import (
     Chassis,
     Conditions,
@@ -17,7 +18,20 @@ from ._definitions import (
     Sample,
     Strain,
 )
-from ._m0 import commit_design, commit_experiment
+from ._oscillator import (
+    GateParameters,
+    Medium,
+    MolecularCount,
+    NotGate,
+    OscillatorConditions,
+    OscillatorParameter,
+    OscillatorSample,
+    ParameterValue,
+    Population,
+    SignalLoss,
+    SignalSynthesis,
+    SignalTransport,
+)
 
 __all__ = [
     "Assay",
@@ -27,16 +41,28 @@ __all__ = [
     "ConstitutiveProduction",
     "FirstOrderDecay",
     "Function",
+    "GateParameters",
     "GeneticNetwork",
     "Measurement",
+    "Medium",
     "Metabolism",
     "MolecularComponent",
+    "MolecularCount",
     "NoGrowth",
+    "NotGate",
     "Observation",
+    "OscillatorConditions",
+    "OscillatorParameter",
+    "OscillatorSample",
+    "ParameterValue",
+    "Population",
     "PortRef",
     "PortSpec",
     "RunResult",
     "Sample",
+    "SignalLoss",
+    "SignalSynthesis",
+    "SignalTransport",
     "Simulation",
     "Strain",
     "commit_design",

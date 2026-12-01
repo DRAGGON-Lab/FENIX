@@ -10,11 +10,12 @@
 ## Circuit dynamics
 
 - [Single-cell circuits](single_cell_circuits.ipynb) follows a toggle switch
-  from both basins and compares a native repressilator ODE with four seeded
-  reference SSA trajectories.
+  from both basins and authors all three gates of the native repressilator
+  ODE in Python. It compares that run with four seeded reference SSA trajectories.
 - [Community oscillators](community_oscillators.ipynb) tracks expression, phase
-  and signal balance in a native three-strain repressilator and explores a
-  reference well-mixed delay oscillator.
+  and signal balance in a native three-strain repressilator. Its authoring cells
+  bind one NOT gate per strain and explicitly connect signal pools to the medium.
+  It also explores a reference well-mixed delay oscillator.
 
 The figures and numerical checks are saved in the notebooks. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
@@ -28,6 +29,14 @@ initial step can fetch dependencies.
 
 ```sh
 uv sync --project examples/notebooks --python 3.12 --locked
+```
+
+After switching to a checkout with authoring API changes, refresh the local
+FENIX install. In VS Code, select `examples/notebooks/.venv/bin/python` and
+start a fresh kernel.
+
+```sh
+uv sync --project examples/notebooks --python 3.12 --locked --reinstall-package fenix-bio
 ```
 
 Launch JupyterLab from the notebook directory so imports resolve beside the
