@@ -12,6 +12,8 @@ from ..oscillators._binding import GATE_RATES
 from ._definitions import (
     Function,
     MolecularComponent,
+    Molecule,
+    MoleculeType,
     Observation,
     PortRef,
     Protein,
@@ -246,13 +248,23 @@ def _bound_port(
 
 def _infer_roles(
     strain: Strain,
+    components: Sequence[MolecularComponent],
     functions: dict[str, Function],
     ports: dict[PortRef, str],
     first_transcript: str | None,
 ) -> dict[str, str]:
-    components = strain.genetic_network.components
-    transcripts = {row.id for row in components if isinstance(row, Transcript)}
-    proteins = {row.id for row in components if isinstance(row, Protein)}
+    transcripts = {
+        row.id
+        for row in components
+        if isinstance(row, Transcript)
+        or (isinstance(row, Molecule) and row.type is MoleculeType.RNA)
+    }
+    proteins = {
+        row.id
+        for row in components
+        if isinstance(row, Protein)
+        or (isinstance(row, Molecule) and row.type is MoleculeType.PROTEIN)
+    }
     if len(components) != 6 or len(transcripts) != 3 or len(proteins) != 3:
         raise ValueError(
             "P10 single-cell role inference requires three transcripts and three proteins"
@@ -378,6 +390,28 @@ def _project_function(
     return input_ref, output_ref, declarations, values
 
 
+def _expression_components(strain: Strain) -> list[MolecularComponent]:
+    components = []
+    ids = set()
+    for molecule in strain.genetic_network.molecules:
+        if molecule.id in ids:
+            raise ValueError(f"duplicate molecule ID {molecule.id!r}")
+        ids.add(molecule.id)
+        if isinstance(molecule, Molecule):
+            if molecule.type is MoleculeType.DNA:
+                if molecule.functions or molecule.initial_count is not None:
+                    raise ValueError(
+                        f"P10 DNA molecule {molecule.id!r} cannot have functions or an initial count"
+                    )
+                continue
+            if molecule.type not in (MoleculeType.RNA, MoleculeType.PROTEIN):
+                raise ValueError(
+                    f"P10 single-cell does not support {molecule.type} molecule {molecule.id!r}"
+                )
+        components.append(molecule)
+    return components
+
+
 def _project(sample: OscillatorSample) -> _Projection:
     if not sample._component_owned:
         return _Projection(
@@ -393,7 +427,7 @@ def _project(sample: OscillatorSample) -> _Projection:
             "component-owned P10 requires one strain with equation bindings"
         )
     (strain,) = sample.strains
-    components = strain.genetic_network.components
+    components = _expression_components(strain)
     ports = {
         strain.port(component.id, port.id): port.kind
         for component in components
@@ -408,10 +442,10 @@ def _project(sample: OscillatorSample) -> _Projection:
                 f"got {[function.id for function in component.functions]!r}"
             )
         (function,) = component.functions
-        if function.id in function_ids or component.id in functions_by_component:
+        if function.id in function_ids:
             raise ValueError(
                 f"component {component.id!r}, function {function.id!r}: "
-                "duplicate function or component ID"
+                "duplicate function ID"
             )
         function_ids.add(function.id)
         functions_by_component[component.id] = function
@@ -445,7 +479,7 @@ def _project(sample: OscillatorSample) -> _Projection:
         roles = explicit
     else:
         roles = _infer_roles(
-            strain, functions_by_component, ports, sample._first_transcript
+            strain, components, functions_by_component, ports, sample._first_transcript
         )
 
     parameters = []
@@ -520,6 +554,9 @@ def _owner(
 ) -> dict[str, Any]:
     species = []
     for component in components:
+        if roles is not None and component.id not in roles:
+            # Authoring-only DNA has no P10 state or port bindings.
+            continue
         _component_owner(component, id)
         if component.functions and roles is None:
             raise ValueError(

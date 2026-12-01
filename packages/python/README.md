@@ -52,6 +52,18 @@ uv run --project packages/python --locked --offline python -m unittest discover 
 
 ## P10 repressilator authoring
 
+Use `Molecule("id", type=MoleculeType.RNA, functions=[...])` to define a
+molecule and `GeneticNetwork("id", molecules=[...])` to assemble the network.
+`MoleculeType` includes DNA, RNA, protein, chemical and complex. An optional
+`sbol_uri` records the identifier of a specific SBOL Component on the Python
+molecule.
+
+In the single-cell P10 notebook, the network contains DNA alongside the
+three RNA and three protein molecules. P10 compiles the six expression
+states. DNA entries are authoring records without function, count or
+observable bindings, and an SBOL link stays on the authoring object.
+Chemicals and complexes have no execution binding in the P10 template.
+
 Construct each `MolecularComponent` with its functions, including each
 equation's `Params`, then assemble a `GeneticNetwork` from those components.
 `Transcript` and `Protein` are molecular components with built-in ports.

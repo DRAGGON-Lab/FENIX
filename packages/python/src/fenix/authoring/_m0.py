@@ -9,6 +9,7 @@ from ._definitions import (
     ConstitutiveProduction,
     FirstOrderDecay,
     MolecularComponent,
+    Molecule,
     Observation,
     PortRef,
     Protein,
@@ -50,13 +51,17 @@ def commit_design(sample: Sample) -> bioir.DesignDocument:
     _require_fixed_strain(strain, "M0")
 
     component = _component(sample)
+    if isinstance(component, Molecule) and not component.ports:
+        raise ValueError(
+            f"M0 does not support {component.type} molecule {component.id!r}"
+        )
     if strain.role is not None or component.role is not None:
         raise ValueError("M0 does not support template roles")
     owner = _component_owner(component, strain.id)
     ports = tuple(
         bioir.Port(id=port.id, kind=port.kind)
         for port in component.ports
-        if not isinstance(component, Protein) or port.kind != "density_out"
+        if not isinstance(component, (Molecule, Protein)) or port.kind != "density_out"
     )
     species = bioir.Species(id=component.id, compartment=owner, ports=ports)
     parameters = []

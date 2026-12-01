@@ -12,6 +12,8 @@ from fenix import results
 from fenix.authoring import (
     AssayRunError,
     GeneticNetworkBuilder,
+    Molecule,
+    MoleculeType,
     PortRef,
     Protein,
     Transcript,
@@ -87,7 +89,15 @@ class TestM0Authoring(unittest.TestCase):
                 with self.subTest(method=method, implicit=implicit):
                     builder = GeneticNetworkBuilder("reporter")
                     gfp = builder.add(
-                        Protein(component.id, initial_count=component.initial_count)
+                        Molecule(
+                            component.id,
+                            type=MoleculeType.PROTEIN,
+                            initial_count=component.initial_count,
+                        )
+                        if implicit
+                        else Protein(
+                            component.id, initial_count=component.initial_count
+                        )
                     )
                     builder.add_function(
                         gfp,

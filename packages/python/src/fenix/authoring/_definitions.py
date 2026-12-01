@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field, replace
+from enum import StrEnum
 from types import MappingProxyType
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
@@ -81,6 +82,50 @@ _AMOUNT = PortSpec("amount", kind="molecular_count")
 _DENSITY = PortSpec("density", kind="density_out")
 
 
+class MoleculeType(StrEnum):
+    DNA = "DNA"
+    RNA = "RNA"
+    PROTEIN = "protein"
+    CHEMICAL = "chemical"
+    COMPLEX = "complex"
+
+
+@dataclass(frozen=True, slots=True)
+class Molecule(MolecularComponent):
+    """A named molecule with an optional reference to an SBOL Component."""
+
+    type: MoleculeType = field(kw_only=True)
+    sbol_uri: str | None = field(kw_only=True, default=None)
+    compartment: str | None = field(init=False, default=None)
+    ports: Sequence[PortSpec] = field(init=False, default=())
+    role: str | None = field(init=False, default=None)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.type, MoleculeType):
+            raise TypeError("Molecule.type requires a MoleculeType")
+        if self.sbol_uri is not None and not isinstance(self.sbol_uri, str):
+            raise TypeError("Molecule.sbol_uri requires a string")
+        if self.type is MoleculeType.RNA:
+            object.__setattr__(self, "ports", (_AMOUNT,))
+        elif self.type is MoleculeType.PROTEIN:
+            object.__setattr__(self, "ports", (_AMOUNT, _DENSITY))
+        MolecularComponent.__post_init__(self)
+
+    @property
+    def amount(self) -> PortRef:
+        if _AMOUNT not in self.ports:
+            raise AttributeError(f"{self.type} molecule {self.id!r} has no amount port")
+        return PortRef(None, self.id, _AMOUNT.id)
+
+    @property
+    def density(self) -> PortRef:
+        if _DENSITY not in self.ports:
+            raise AttributeError(
+                f"{self.type} molecule {self.id!r} has no density port"
+            )
+        return PortRef(None, self.id, _DENSITY.id)
+
+
 @dataclass(frozen=True, slots=True)
 class Transcript(MolecularComponent):
     compartment: str | None = field(init=False, default=None)
@@ -107,14 +152,29 @@ class Protein(MolecularComponent):
         return PortRef(None, self.id, _DENSITY.id)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, init=False)
 class GeneticNetwork:
     id: str
-    _: KW_ONLY
-    components: Sequence[MolecularComponent] = ()
+    components: Sequence[MolecularComponent]
 
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "components", tuple(self.components))
+    def __init__(
+        self,
+        id: str,
+        *,
+        components: Sequence[MolecularComponent] | None = None,
+        molecules: Sequence[MolecularComponent] | None = None,
+    ) -> None:
+        if components is not None and molecules is not None:
+            raise TypeError("GeneticNetwork accepts either molecules or components")
+        members = molecules if molecules is not None else components
+        object.__setattr__(self, "id", id)
+        object.__setattr__(
+            self, "components", () if members is None else tuple(members)
+        )
+
+    @property
+    def molecules(self) -> Sequence[MolecularComponent]:
+        return self.components
 
 
 class GeneticNetworkBuilder:
@@ -148,7 +208,8 @@ class GeneticNetworkBuilder:
 
 def _component_owner(component: MolecularComponent, owner: str) -> str:
     if component.compartment == owner or (
-        component.compartment is None and isinstance(component, (Transcript, Protein))
+        component.compartment is None
+        and isinstance(component, (Molecule, Transcript, Protein))
     ):
         return owner
     raise ValueError(

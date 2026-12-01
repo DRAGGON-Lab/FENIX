@@ -21,6 +21,8 @@ from fenix.authoring import (
     Metabolism,
     MolecularComponent,
     MolecularCount,
+    Molecule,
+    MoleculeType,
     NoGrowth,
     NotGate,
     Observation,
@@ -233,6 +235,89 @@ def author_component_functions(source, *, inline, typed=False):
 
 
 class TestP10Authoring(unittest.TestCase):
+    def test_molecule_network_preserves_p10_identity(self):
+        source = experiment_for("single-cell")
+        sample, observations = author_component_functions(
+            source, inline=False, typed=True
+        )
+        (strain,) = sample.strains
+        dna = Molecule(
+            "gene", type=MoleculeType.DNA, sbol_uri="https://example.org/gene"
+        )
+        molecules = [
+            dna,
+            *(
+                Molecule(
+                    component.id,
+                    type=MoleculeType.RNA
+                    if isinstance(component, Transcript)
+                    else MoleculeType.PROTEIN,
+                    functions=component.functions,
+                )
+                for component in strain.genetic_network.components
+            ),
+        ]
+        network = GeneticNetwork("network", molecules=molecules)
+        molecules.clear()
+        self.assertEqual(len(network.molecules), 7)
+        self.assertIs(network.molecules[0], dna)
+        self.assertEqual(network.molecules[0].sbol_uri, "https://example.org/gene")
+        with self.assertRaisesRegex(TypeError, "either molecules or components"):
+            GeneticNetwork("network", molecules=[], components=[])
+
+        def candidate(network):
+            return replace(sample, strains=[replace(strain, genetic_network=network)])
+
+        authored = candidate(network)
+        design = commit_design(authored)
+        experiment = commit_experiment(
+            authored, design=design, observations=observations
+        )
+        fir = oscillators.compile_experiment(experiment)
+        self.assertEqual(
+            design.canonical_content_bytes(), source.design.canonical_content_bytes()
+        )
+        self.assertEqual(
+            experiment.canonical_content_bytes(), source.canonical_content_bytes()
+        )
+        witness = oscillators.FIR.from_json(
+            (FIXTURES / "single-cell" / "fir.json").read_bytes(), experiment=source
+        )
+        self.assertEqual(fir.identity_bytes(), witness.identity_bytes())
+
+        for extra, message in (
+            (Molecule("mrna1", type=MoleculeType.DNA), "duplicate molecule ID"),
+            (
+                Molecule("ligand", type=MoleculeType.CHEMICAL),
+                "does not support chemical",
+            ),
+            (Molecule("dimer", type=MoleculeType.COMPLEX), "does not support complex"),
+            (
+                replace(dna, id="active", functions=network.molecules[1].functions),
+                "cannot have functions or an initial count",
+            ),
+            (
+                replace(
+                    dna, id="active", initial_count=Quantity(value=1, unit="molecule")
+                ),
+                "cannot have functions or an initial count",
+            ),
+        ):
+            invalid = GeneticNetwork("network", molecules=[extra, *network.molecules])
+            with (
+                self.subTest(extra=extra.id),
+                self.assertRaisesRegex(ValueError, message),
+            ):
+                commit_design(candidate(invalid))
+        with self.assertRaisesRegex(ValueError, "observables"):
+            commit_experiment(
+                authored,
+                design=design,
+                observations=[
+                    Observation("dna", target=PortRef(None, dna.id, "amount"))
+                ],
+            )
+
     def test_builder_extra_graphs_are_inspectable_and_outside_p10(self):
         toggle = GeneticNetworkBuilder("mutual_repression")
         left = toggle.add(Transcript("left"))
