@@ -32,7 +32,9 @@ def check_outputs(notebook, minimum_figures):
             f"Expected at least {minimum_figures} figures, got {figures}"
         )
     for cell in notebook.cells:
-        if cell.cell_type == "code":
+        if cell.cell_type == "code" and "skip-execution" not in cell.metadata.get(
+            "tags", []
+        ):
             assert cell.execution_count is not None
             assert all(output.output_type != "error" for output in cell.outputs)
     return figures

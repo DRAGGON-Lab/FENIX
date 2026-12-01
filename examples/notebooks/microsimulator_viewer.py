@@ -1,10 +1,14 @@
 """Start a local browser preview of a single-cell MicroSimulator Run."""
 
 import json
+import os
 import secrets
+import shutil
 import subprocess
 import sys
+import webbrowser
 from dataclasses import dataclass
+from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from queue import Empty, Queue
@@ -17,6 +21,9 @@ class Viewer:
     url: str
     process: subprocess.Popen[str]
 
+    def _repr_html_(self) -> str:
+        return f'<a href="{escape(self.url, quote=True)}" target="_blank" rel="noopener">Open MicroSimulator viewer</a>'
+
     def close(self) -> None:
         """Stop this viewer and release its native MicroSimulator session."""
         if self.process.stdin is not None:
@@ -28,6 +35,55 @@ class Viewer:
             self.process.wait()
         if self.process.stdout is not None:
             self.process.stdout.close()
+
+
+def _microsimulator_python() -> Path:
+    configured = os.environ.get("MICROSIMULATOR_PYTHON")
+    fenix_root = Path(__file__).resolve().parents[2]
+    python_bin = Path("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    candidates = [
+        Path(sys.executable),
+        fenix_root.parent / "MicroSimulator" / ".venv" / python_bin,
+    ]
+    if cli := shutil.which("microsimulator"):
+        candidates.append(Path(cli).parent / python_bin.name)
+    if configured:
+        candidates.insert(0, Path(configured).expanduser().absolute())
+
+    for candidate in dict.fromkeys(candidates):
+        if not candidate.is_file():
+            continue
+        try:
+            probe = subprocess.run(
+                [
+                    str(candidate),
+                    "-c",
+                    "from microsimulator import Session, read_document",
+                ],
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if probe.returncode == 0:
+            return candidate
+    raise RuntimeError(
+        "MicroSimulator's Python engine could not be loaded. "
+        "Install MicroSimulator in the notebook environment or sync the "
+        "MicroSimulator checkout beside FENIX, then rerun this cell."
+    )
+
+
+def open_viewer(run_path: Path) -> Viewer:
+    """Open the browser and return a handle to the running native session."""
+    viewer = start_viewer(run_path, microsimulator_python=_microsimulator_python())
+    try:
+        webbrowser.open(viewer.url)
+    except webbrowser.Error:
+        # The link remains available in the notebook output.
+        pass
+    return viewer
 
 
 def start_viewer(run_path: Path, *, microsimulator_python: Path) -> Viewer:

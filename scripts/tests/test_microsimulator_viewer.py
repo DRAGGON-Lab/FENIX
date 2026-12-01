@@ -5,12 +5,13 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from examples.export_repressilator import export_repressilator
-from examples.notebooks.microsimulator_viewer import start_viewer
+from examples.notebooks.microsimulator_viewer import open_viewer, start_viewer
 
 FIXTURE = Path(__file__).resolve().parents[2] / "spec/oscillators/examples/single-cell"
 MICROSIMULATOR_PYTHON = os.environ.get("MICROSIMULATOR_PYTHON")
@@ -29,6 +30,7 @@ class TestMicroSimulatorViewer(unittest.TestCase):
             (FIXTURE / "experiment.json").read_bytes(),
         )
         run_path.write_text(json.dumps(document), encoding="utf-8")
+        self.run_path = run_path
         self.viewer = start_viewer(
             run_path, microsimulator_python=Path(MICROSIMULATOR_PYTHON)
         )
@@ -66,3 +68,13 @@ class TestMicroSimulatorViewer(unittest.TestCase):
             urlopen(self.origin + "/state", timeout=3)
         self.assertEqual(denied.exception.code, 404)
         self.assertEqual(json.loads(self.read("state"))["steps"], 0)
+
+    def test_open_viewer_opens_the_browser_and_returns_a_handle(self):
+        with patch(
+            "examples.notebooks.microsimulator_viewer.webbrowser.open"
+        ) as browser:
+            viewer = open_viewer(self.run_path)
+            self.addCleanup(viewer.close)
+            browser.assert_called_once_with(viewer.url)
+            self.assertIn(viewer.url, viewer._repr_html_())
+            self.assertIsNone(viewer.process.poll())

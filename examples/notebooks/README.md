@@ -22,10 +22,11 @@
   builds the DNA, RNA and protein components with `fenix.authoring`, draws the
   regulatory network with `GeneticNetwork.draw()`, and plots the measurements
   from two FENIX assays. It saves the full results and standalone MicroSimulator
-  Runs under `artifacts/repressilator-microsimulator/`. Its last cell can open a
-  localhost preview driven by a native MicroSimulator CPU session. Set
-  `MICROSIMULATOR_PYTHON` to the Python executable in the MicroSimulator
-  environment to enable it.
+  Runs under `artifacts/repressilator-microsimulator/`. The viewer cell opens a
+  localhost preview driven by a native MicroSimulator CPU session. Run
+  through **Open the localhost viewer** to open it in the browser. Use the
+  separate stop cell when finished. The notebook finds an installed engine
+  in the notebook environment or a sibling MicroSimulator checkout.
 
 The figures and numerical checks are saved in the notebooks. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
