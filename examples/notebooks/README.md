@@ -1,16 +1,28 @@
-# Circuit dynamics notebooks
+# FENIX Python notebooks
 
-- [Single-cell circuits](single_cell_circuits.ipynb) follows a toggle switch
-  from both basins and compares a native repressilator ODE with four seeded
-  reference SSA trajectories.
+## M0 biological authoring
+
+- [Authoring GFP production and decay](m0_gfp_authoring.ipynb) defines a strain,
+  sets the baseline conditions, runs an assay, and inspects the native records.
+- [One GFP strain, two conditions](m0_gfp_conditions.ipynb) reuses the strain in
+  two independent assays and checks both against the approved numerical references.
+
+## Circuit dynamics
+
+- [Single-cell circuits](single_cell_circuits.ipynb) authors the native
+  repressilator ODE by assembling DNA with transcription functions, RNA with
+  translation and decay functions, and proteins with decay functions. It draws
+  the assembled network with Graphviz, compares the ODE run with four seeded
+  reference SSA trajectories, and follows a reference toggle switch from both basins.
 - [Community oscillators](community_oscillators.ipynb) tracks expression, phase
-  and signal balance in a native three-strain repressilator and explores a
-  reference well-mixed delay oscillator.
+  and signal balance in a native three-strain repressilator. Its authoring cells
+  bind one NOT gate per strain and explicitly connect signal pools to the medium.
+  It also explores a reference well-mixed delay oscillator.
 - [Repressilator in FENIX and MicroSimulator](repressilator_microsimulator.ipynb)
-  draws the single-cell regulatory network, simulates two Experiments in FENIX,
-  and writes a standalone MicroSimulator Run for each condition. It saves the
-  Run documents and full FENIX results under `artifacts/repressilator-microsimulator/`.
-  MicroSimulator is needed only to open or execute the exported Runs.
+  builds the DNA, RNA and protein components with `fenix.authoring`, draws the
+  regulatory network with `GeneticNetwork.draw()`, and plots the measurements
+  from two FENIX assays. It saves the full results and standalone MicroSimulator
+  Runs under `artifacts/repressilator-microsimulator/`.
 
 The figures and numerical checks are saved in the notebooks. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
@@ -19,11 +31,24 @@ and pins the external Python dependencies.
 
 ## Open or run
 
+To rerun either single-cell repressilator notebook, install Graphviz and confirm that
+`dot -V` runs in the environment that launches Jupyter. Use `brew install graphviz`
+on macOS or `sudo apt install graphviz` on Debian and Ubuntu. See the
+[Graphviz installation instructions](https://graphviz.org/download/) for other platforms.
+
 From the repository root, prepare the Python 3.12 environment with uv. This
 initial step can fetch dependencies.
 
 ```sh
 uv sync --project examples/notebooks --python 3.12 --locked
+```
+
+After switching to a checkout with authoring API changes, refresh the local
+FENIX install. In VS Code, select `examples/notebooks/.venv/bin/python` and
+start a fresh kernel.
+
+```sh
+uv sync --project examples/notebooks --python 3.12 --locked --reinstall-package fenix-bio
 ```
 
 Launch JupyterLab from the notebook directory so imports resolve beside the
@@ -35,12 +60,19 @@ notebooks.
 
 For headless verification, run the following from the repository root. The
 runner validates the saved outputs and executes each notebook in a fresh kernel.
-Pass `--write` to refresh the embedded outputs. The native cells save their
-source documents, FIR, result and manifest to an automatically cleaned
-temporary directory. The notebooks link to the publications for source review.
+Pass `--write` to refresh the embedded outputs. The P10 cells save their source
+documents, FIR, result and manifest to an automatically cleaned temporary
+directory. The notebooks link to the publications for source review.
 
 ```sh
 uv run --project examples/notebooks --locked --offline python examples/notebooks/execute.py
+```
+
+To run just the authoring examples:
+
+```sh
+uv run --project examples/notebooks --locked --offline python examples/notebooks/execute.py \
+  --notebook m0_gfp_authoring --notebook m0_gfp_conditions
 ```
 
 To enforce offline execution, run the prepared interpreter and verifier under

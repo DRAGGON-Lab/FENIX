@@ -65,6 +65,11 @@ jobs:
         run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_documents -v
       - name: Test native FIR validation, normalization and compilation
         run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_fir -v
+      - name: Check Python M0 and P10 authoring
+        run: |
+          uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_authoring -v
+          uv run --project packages/python --locked --offline ruff check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py
+          uv run --project packages/python --locked --offline ruff format --check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py
       - name: Test candidate P01 catalog and report failure detection
         run: uv run --project packages/python --locked --offline python -m unittest discover -s conformance/python/tests -v
       - name: Independently validate candidate P01 fixtures in Python
@@ -103,6 +108,15 @@ jobs:
           uv pip install --python /tmp/fenix-wheel/bin/python --require-hashes -r /tmp/fenix-runtime.txt
           uv pip install --python /tmp/fenix-wheel/bin/python --no-deps packages/python/dist/*.whl
           /tmp/fenix-wheel/bin/python -m unittest discover -s packages/python/tests -v
+      - name: Run M0 authoring example from the installed wheel offline
+        run: |
+          work="$(mktemp -d)"
+          cp examples/m0/authoring.py "$work/"
+          cd "$work"
+          for method in DOP853 Radau; do
+            sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" \
+              /tmp/fenix-wheel/bin/python -I authoring.py --method "$method"
+          done
 
   julia:
     name: Julia-only package

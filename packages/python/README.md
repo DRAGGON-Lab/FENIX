@@ -1,7 +1,141 @@
-# Native Python M0 BioIR
+# Native Python FENIX
 
 Provisional distribution `fenix-bio`, module `fenix`, version `0.0.0`, pending
 package governance ADR-P06. Python 3.12+; the runtime JCS dependency is `rfc8785>=0.1.4,<0.2`. Julia is not required.
+
+## M0 biological authoring
+
+`fenix.authoring` projects one fixed-volume `Strain` with one component into
+the native M0 BioIR documents. Construct a `MolecularComponent` or `Protein`
+with its `ConstitutiveProduction` and `FirstOrderDecay` functions, then pass
+it to `GeneticNetwork(..., components=[gfp])`. Declare `NoGrowth()` on the
+chassis. The functions bind to the component's amount port by default.
+Supply rates as native `ParameterAssignment` values in `molecule/s` and
+`1/s`. Supply the initial count in `molecule` through the component's
+`initial_count` or one native `InitialCount` in `Conditions.intracellular`.
+For observations, use `strain.port(gfp.id)` with explicitly declared ports
+or `gfp.amount` with a typed protein.
+
+`Sample.from_strain(..., profile="m0", design_id=..., design_revision=...)`
+uses the sample ID as the Experiment ID. `commit_design(sample)` returns the
+native Design, and `commit_experiment(sample, design=design, observations=...)`
+links the supplied Design after checking its identity. Use a new source revision
+when replacing a committed scientific definition. Native `replace_content`
+checks the revision against its predecessor.
+
+An `Assay` accepts one sample, a shared observation list, and a `Simulation`
+with `backend="scipy"`, method `DOP853` or `Radau`, observation times in seconds,
+and explicit `rtol`, `atol`, `max_step` and `max_nfev`. `assay.run()` returns
+immutable measurements ordered by time and declared observation. Each row
+represents a molecular count per representative cell with replicate index zero.
+If any stage fails, `AssayRunError` carries the sample ID, stage, and original
+diagnostic. The previous successful snapshot remains available.
+
+After a successful run, inspect `assay.last_run.experiments[sample.id]` and its
+`source_design`, `assay.last_run.firs[sample.id]`, and
+`assay.last_run.records[sample.id]`. The native record retains the manifest
+and result bytes for `fenix.results.RunRecord.from_json`.
+
+Run the [GFP authoring example](../../examples/m0/authoring.py) with the
+installed package. Pass `--method Radau` to select the other solver.
+
+```sh
+python -I /path/to/FENIX/examples/m0/authoring.py
+```
+
+From the repository root, run the authoring tests against the native sources,
+FIR witnesses, and approved P04 numerical references.
+
+```sh
+uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_authoring -v
+```
+
+## P10 repressilator authoring
+
+Use `Molecule("id", type=MoleculeType.RNA, functions=[...])` to define a
+molecule and `GeneticNetwork("id", molecules=[...])` to assemble the network.
+`MoleculeType` includes DNA, RNA, protein, chemical and complex. An optional
+`sbol_uri` records the identifier of a specific SBOL Component on the Python
+molecule.
+
+In the single-cell P10 notebook, each DNA molecule owns a
+`HillTranscription()` function with a protein density input and a required
+RNA amount output. Each RNA molecule owns `Translation()`, with its own
+amount as the input and a protein amount as the output. RNA and protein
+each own a `Decay()` function with a `decay=(value, "1/s")` binding.
+Decay targets its owner. The adapter projects each transcription and RNA
+decay pair, and each translation and protein decay pair, onto the existing
+P10 gates. Initial counts and observations address the six expression
+states. SBOL links stay on the authoring objects.
+
+Construct each `MolecularComponent` with its functions, including each
+equation's `Params`, then assemble a `GeneticNetwork` from those components.
+`Transcript` and `Protein` are molecular components with built-in ports.
+To refer to a component before constructing it, use a local
+`PortRef(None, component_id, port_id)`. Commit resolves it within the strain.
+
+`GeneticNetworkBuilder` also accepts complete components and supports adding
+functions after registration. Each `build()` returns an immutable snapshot
+in registration order.
+
+Call `network.draw()` to render the authoring network as an inline SVG in
+Jupyter. The returned `NetworkDiagram` exposes the SVG string as `.svg`, and
+`network.draw(path="circuit.svg")` also writes it to disk. Install
+[Graphviz](https://graphviz.org/download/) and ensure its `dot` executable is on
+`PATH`. Use `network.to_dot()` to export the graph without Graphviz.
+
+Both methods accept `show_decay=True` to display decay arrows to ∅. Pass
+`owner_id="cellA"` for explicit owner references when the molecules lack a
+common declared compartment. Local port references resolve within the network.
+
+The earlier authoring form combines production and decay in one function
+on each expression state. Give each transcript a
+`HillRepressed()` equation with a protein's `.density` as its `input` and
+`basal`, `induced`, `threshold`, `hill_n` and `decay` scalar bindings.
+Give each protein a `LinearWithDecay()` equation with its transcript's
+`.amount` as its `input` and `rate` and `decay` bindings. The `output`
+defaults to the owning component's amount. You can also bind it explicitly
+to that same amount. Use explicit `(value, unit)` pairs for scalars.
+
+`OscillatorSample.from_strain(...)` resolves local ports to the containing
+strain for functions, initial counts, and observations. It assigns the
+`cell` owner role and begins the state mapping at the lexicographically first
+transcript ID, then follows the repression ring. Pass `first_transcript` to
+choose where the mapping starts. Existing authoring with a complete explicit
+set of strain and component roles is also supported.
+
+The same bindings work with inline equations. For example, create
+`rate = Symbol("rate")`, `input_port = Symbol("input")`,
+`decay = Symbol("decay")` and `output_port = Symbol("output")`, then use
+`equation=rate * input_port - decay * output_port`. Commit recognizes the
+exact expression structures of the P10 laws and validates their port roles and
+units. The adapter derives the gate and parameter declarations for the Design
+and places the scalar assignments and initial counts in the Experiment. Errors
+in an equation or its bindings identify the owning component and function.
+
+The explicit `OscillatorSample` constructor also supports
+`repressilator.single_cell.v1` and `repressilator.three_strain.v1` with
+`NotGate` declarations. The community template declares a fixed-volume
+`Medium`, signal synthesis and loss, and both directions of transport between
+each intracellular signal pool and its medium pool.
+
+With the explicit constructor, `OscillatorParameter` declares each parameter's
+role, unit, and basis. `OscillatorConditions` supplies separate values and
+units, owner-scoped initial counts, and fixed populations for the community
+strains. A component may supply its count through `initial_count`. Supply a
+count once per component. The native P10 constructors validate topology, exact
+bindings, quantities and assignment completeness.
+
+Use the same `commit_design`, `commit_experiment`, `Assay`, and `Simulation`
+entry points as M0. The resulting native P10 Experiment exposes its Design
+through `experiment.design`. Measurements carry the native
+`representative_cell` or `environment_total` count basis. The
+[single-cell notebook](../../examples/notebooks/single_cell_circuits.ipynb) and
+[three-strain notebook](../../examples/notebooks/community_oscillators.ipynb)
+show the topology in Python and check the native bytes against the accepted
+P10 witnesses.
+
+## Native M0 BioIR content
 
 `fenix.bioir` provides immutable, keyword-only dataclasses for the ratified
 [P01 M0 subset](../../spec/bioir/proposals/ADR-P01.md). `DesignContent` and
@@ -50,8 +184,7 @@ content_json = experiment.to_json()
 All IDs, revisions, quantities and collections are explicit. Only fixed `kind`
 and `schema_version` tokens have defaults. Collections require tuples of exact
 native value types; lists, mappings and subclasses are rejected as nested values.
-These strict boundaries are deliberate M0 reproducibility constraints. An
-ergonomic builder layer remains future work and is outside this delivery.
+These strict boundaries are deliberate M0 reproducibility constraints.
 `Quantity` accepts built-in `int`/`float` only, excluding booleans, nonfinite values
 and integers outside `[-(2^53-1), 2^53-1]`. Quantities are nonnegative; compartment
 volume must be positive. Exact units are `L`, `molecule`, `molecule/s`, `1/s`,

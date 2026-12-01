@@ -97,7 +97,10 @@ changing the previously accepted alpha revision or adding a supported profile.
 Copy each workflow with its companion `production_decay` file to run outside
 the checkout. These consistency checks do not establish authenticated execution.
 
-## Circuit dynamics notebooks
+## Python notebooks
+
+The [M0 GFP notebooks](notebooks/README.md#m0-biological-authoring) show how to
+declare a strain with `fenix.authoring` and reuse it across independent assays.
 
 The [Python circuit notebooks](notebooks/README.md) include rendered diagrams,
 trajectories and equilibrium analyses for the two accepted P10 ODE templates,
@@ -107,8 +110,9 @@ a reference toggle ODE, a reference nonlinear SSA and a reference delay model.
 
 The [exporter](export_repressilator.py) converts a committed P10 single-cell
 Design and its exact Experiment to a self-contained MicroSimulator Run JSON.
-The [handoff notebook](notebooks/repressilator_microsimulator.ipynb) shows the
-regulatory network, simulates two conditions in FENIX, and exports both Runs.
+The [handoff notebook](notebooks/repressilator_microsimulator.ipynb) builds and
+draws the regulatory network with FENIX, compares two assay conditions, and
+exports both Runs.
 The following pair matches the [single-cell circuit notebook](notebooks/single_cell_circuits.ipynb).
 From the FENIX root, with the locked Python environment installed, run:
 
