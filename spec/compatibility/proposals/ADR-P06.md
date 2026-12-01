@@ -1,7 +1,8 @@
 # ADR-P06 — Independent package and wire compatibility
 
-**Status: PROPOSED.** PI ratification is required for #41. The proposal and
-[machine-readable matrix](../compatibility-matrix.json) are the review pair.
+**Status: RATIFIED.** The [decision record](../../../docs/verification/p06-ratification.md)
+identifies the review pair for #41. The
+[machine-readable matrix](../compatibility-matrix.json) is the active declaration.
 Their source baseline is main at `cffe535ba797b7cb8667f36b97445f5c98628ee7`.
 This proposal implements decisions D02, D11, D12 and D25 in the
 [decision register](../../../docs/approved-decisions.md).

@@ -3,6 +3,8 @@
 import argparse
 import json
 import sys
+from dataclasses import replace
+from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
 from runpy import run_path
@@ -10,7 +12,13 @@ from runpy import run_path
 import fenix
 from fenix import community, oscillators, results, ssa
 from fenix.bioir import BioIRValidationError, DesignDocument, ExperimentDocument
-from fenix.execution import ExecutionValidationError, ODEExecutionSpec
+from fenix.compiler import compile_experiment
+from fenix.execution import (
+    ExecutionValidationError,
+    ODEExecutionError,
+    ODEExecutionSpec,
+    solve_ode,
+)
 from fenix.fir import FIRDocument, FIRValidationError
 from fenix.ssa.ode import (
     read_p05_ode_execution_spec,
@@ -67,11 +75,16 @@ def produce(row, method, out):
     if family == "m0":
         example = run_path(str(ROOT / "examples/m0/production_decay.py"))
         case = "baseline-five"
-        example["save_run"](
-            example["build_experiment"](case),
-            example["execution_settings"](case, method),
-            out,
+        experiment = example["build_experiment"](case)
+        spec = example["execution_settings"](case, method)
+        reject(
+            FIRValidationError,
+            {"UNSUPPORTED_PROFILE"},
+            solve_ode,
+            compile_experiment(experiment).model,
+            replace(spec, profile="ssa"),
         )
+        example["save_run"](experiment, spec, out)
         return
     if family == "p05-direct-ssa":
         run_path(str(SSA_EXAMPLE))["run"]("immigration-death", out, 2)
@@ -122,6 +135,13 @@ def produce(row, method, out):
         max_step=1.0,
         max_nfev=100_000,
     )
+    reject(
+        ODEExecutionError,
+        {"UNSUPPORTED_PROFILE"},
+        api.solve_ode,
+        fir,
+        replace(spec, profile="ssa"),
+    )
     record = api.run_experiment(source, spec)
     write(
         out,
@@ -141,19 +161,24 @@ def verify(row, folder):
         for name in ("design", "experiment", "fir", "manifest", "result")
     )
     header = json.loads(manifest)
-    assert header["backend"]["profile"] == row["profile"]
+    profile_header = "execution" if family == "p05-python-ode" else "backend"
+    assert header[profile_header]["profile"] == row["profile"]
     assert header["schema_version"] == wire["manifest"]
     assert json.loads(result)["schema_version"] == wire["result"]
     assert json.loads(fir)["model"]["schema_version"] == wire["fir"]
+    assert all(
+        json.loads(raw)["content"]["schema_version"] == wire[key]
+        for raw, key in ((design, "design"), (experiment, "experiment"))
+    )
     if family.startswith("p05"):
-        assert all(
-            json.loads(raw)["schema_version"] == wire[key]
-            for raw, key in ((design, "design"), (experiment, "experiment"))
-        )
         source_design = ssa.read_design(design)
         source_experiment = ssa.read_experiment(experiment, source_design)
         source_fir = ssa.read_fir(
             fir, design=source_design, experiment=source_experiment
+        )
+        assert (
+            json.loads(source_fir.identity_bytes)["canonicalization_version"]
+            == wire["canonicalization"]
         )
         bridge = family == "p05-python-ode"
         spec_reader = read_p05_ode_execution_spec if bridge else ssa.read_execution_spec
@@ -174,7 +199,7 @@ def verify(row, folder):
             ssa.SSAError,
             {"capability"},
             ssa.read_design,
-            changed(design, ("schema_version",)),
+            changed(design, ("content", "schema_version")),
         )
         reject(
             ssa.SSAError,
@@ -190,12 +215,27 @@ def verify(row, folder):
             result,
             **context,
         )
+        changed_result = changed(result, ("schema_version",))
+        reject(
+            ssa.SSAError,
+            {"capability", "input"},
+            reader,
+            changed(manifest, ("result_sha256",), sha256(changed_result).hexdigest()),
+            changed_result,
+            **context,
+        )
+        profile_key = ("execution" if bridge else "backend", "profile")
+        reject(
+            ssa.SSAError,
+            {"capability", "input"},
+            reader,
+            changed(manifest, profile_key),
+            result,
+            **context,
+        )
         return
 
-    assert all(
-        json.loads(raw)["content"]["schema_version"] == wire[key]
-        for raw, key in ((design, "design"), (experiment, "experiment"))
-    )
+    assert header["fir"]["canonicalization_version"] == wire["canonicalization"]
     if family == "m0":
         source_design = DesignDocument.from_json(design)
         source = ExperimentDocument.from_json(experiment, designs=(source_design,))
@@ -227,7 +267,9 @@ def verify(row, folder):
         )
         assert record.result_bytes == result
         assert record.manifest.to_json().encode() == manifest
-        args = (manifest, result)
+
+        def read_pair(manifest, result):
+            return reader(manifest, result, experiment=source)
     else:
         api, _ = FIXTURES[family]
         source = api.Experiment.from_json(
@@ -255,14 +297,30 @@ def verify(row, folder):
             changed(fir, ("model", "schema_version")),
             experiment=source,
         )
-        args = (result, manifest)
+
+        def read_pair(manifest, result):
+            return reader(result, manifest, experiment=source)
+
     for key, categories in (
         (("schema_version",), {"SCHEMA", "UNSUPPORTED_VERSION"}),
-        (("backend", "profile"), {"SCHEMA", "UNSUPPORTED_PROFILE"}),
+        (
+            ("backend", "profile"),
+            {"SCHEMA", "UNSUPPORTED_PROFILE", "UNSUPPORTED_BACKEND"},
+        ),
+        (
+            ("fir", "canonicalization_version"),
+            {"SCHEMA", "IDENTITY", "UNSUPPORTED_VERSION"},
+        ),
     ):
-        bad = changed(manifest, key)
-        modified = (bad, args[1]) if family == "m0" else (args[0], bad)
-        reject(error, categories, reader, *modified, experiment=source)
+        reject(error, categories, read_pair, changed(manifest, key), result)
+    changed_result = changed(result, ("schema_version",))
+    reject(
+        error,
+        {"SCHEMA", "UNSUPPORTED_VERSION"},
+        read_pair,
+        changed(manifest, ("output", "sha256"), sha256(changed_result).hexdigest()),
+        changed_result,
+    )
 
 
 def main():
@@ -281,7 +339,7 @@ def main():
     assert sys.prefix != sys.base_prefix
     reject(
         ExecutionValidationError,
-        {"EXECUTION_SPEC"},
+        {"UNSUPPORTED_METHOD"},
         ODEExecutionSpec,
         time_grid=(0.0,),
         rtol=1e-10,
