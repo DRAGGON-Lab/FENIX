@@ -24,7 +24,16 @@ from ._definitions import (
     _require_fixed_strain,
     _scope_ref,
 )
-from ._equations import Binding, HillRepressed, LinearWithDecay, Symbol
+from ._equations import (
+    Binding,
+    Decay,
+    HillRepressed,
+    HillTranscription,
+    LinearWithDecay,
+    Params,
+    Symbol,
+    Translation,
+)
 
 OscillatorProfile = Literal[
     "repressilator.single_cell.v1", "repressilator.three_strain.v1"
@@ -204,7 +213,8 @@ _HILL = (
     + Symbol("induced") / (1 + (_INPUT / Symbol("threshold")) ** Symbol("hill_n"))
     - _DECAY * _OUTPUT
 )
-_LINEAR = Symbol("rate") * _INPUT - _DECAY * _OUTPUT
+_TRANSLATION = Symbol("rate") * _INPUT
+_LINEAR = _TRANSLATION - _DECAY * _OUTPUT
 
 _HILL_BINDINGS = (
     ("basal", "basal", "molecule/s", "per_representative_cell"),
@@ -399,9 +409,9 @@ def _expression_components(strain: Strain) -> list[MolecularComponent]:
         ids.add(molecule.id)
         if isinstance(molecule, Molecule):
             if molecule.type is MoleculeType.DNA:
-                if molecule.functions or molecule.initial_count is not None:
+                if molecule.initial_count is not None:
                     raise ValueError(
-                        f"P10 DNA molecule {molecule.id!r} cannot have functions or an initial count"
+                        f"P10 DNA molecule {molecule.id!r} cannot have an initial count"
                     )
                 continue
             if molecule.type not in (MoleculeType.RNA, MoleculeType.PROTEIN):
@@ -410,6 +420,120 @@ def _expression_components(strain: Strain) -> list[MolecularComponent]:
                 )
         components.append(molecule)
     return components
+
+
+def _owned_expression_functions(
+    strain: Strain, ports: dict[PortRef, str]
+) -> dict[str, Function]:
+    """Project DNA transcription, RNA translation and decay into P10 gates."""
+    transcription: dict[str, Function] = {}
+    translation: dict[str, Function] = {}
+    decay: dict[str, Binding] = {}
+    function_ids: set[str] = set()
+    expected_laws: dict[MoleculeType, set[type]] = {
+        MoleculeType.DNA: {HillTranscription},
+        MoleculeType.RNA: {Translation, Decay},
+        MoleculeType.PROTEIN: {Decay},
+    }
+    state_types = {
+        molecule.id: molecule.type
+        for molecule in strain.genetic_network.molecules
+        if isinstance(molecule, Molecule) and molecule.type is not MoleculeType.DNA
+    }
+    for molecule in strain.genetic_network.molecules:
+        if not isinstance(molecule, Molecule):
+            raise ValueError(
+                "DNA-owned transcription requires typed Molecule declarations"
+            )
+        laws = set()
+        for function in molecule.functions:
+            context = f"molecule {molecule.id!r}, function {function.id!r}"
+            if function.id in function_ids:
+                raise ValueError(f"{context}: duplicate function ID")
+            function_ids.add(function.id)
+            equation = function.equation
+            law = Translation if equation == _TRANSLATION else type(equation)
+            if law in laws:
+                raise ValueError(f"{context}: duplicate {law.__name__} equation")
+            laws.add(law)
+            if function.params is None:
+                raise ValueError(f"{context}: expected equation bindings")
+            bindings = function.params.bindings
+
+            if molecule.type is MoleculeType.DNA and law is HillTranscription:
+                target = _bound_port(
+                    "output",
+                    bindings.get("output"),
+                    owner=strain.id,
+                    ports=ports,
+                    kind="molecular_count",
+                    context=context,
+                )
+                if state_types[target.component_id] is not MoleculeType.RNA:
+                    raise ValueError(f"{context}: transcription output must be RNA")
+                if target.component_id in transcription:
+                    raise ValueError(
+                        f"{context}: duplicate transcription output {target.component_id!r}"
+                    )
+                transcription[target.component_id] = function
+            elif molecule.type is MoleculeType.RNA and law is Translation:
+                source = _bound_port(
+                    "input",
+                    bindings.get("input"),
+                    owner=strain.id,
+                    ports=ports,
+                    kind="molecular_count",
+                    context=context,
+                )
+                target = _bound_port(
+                    "output",
+                    bindings.get("output"),
+                    owner=strain.id,
+                    ports=ports,
+                    kind="molecular_count",
+                    context=context,
+                )
+                if source.component_id != molecule.id:
+                    raise ValueError(
+                        f"{context}: translation input must be the owning RNA"
+                    )
+                if state_types[target.component_id] is not MoleculeType.PROTEIN:
+                    raise ValueError(f"{context}: translation output must be protein")
+                if target.component_id in translation:
+                    raise ValueError(
+                        f"{context}: duplicate translation output {target.component_id!r}"
+                    )
+                translation[target.component_id] = function
+            elif molecule.type is not MoleculeType.DNA and law is Decay:
+                if bindings.keys() != {"decay"}:
+                    raise ValueError(f"{context}: expected only the 'decay' parameter")
+                decay[molecule.id] = bindings["decay"]
+            else:
+                raise ValueError(
+                    f"{context}: {law.__name__} is not supported on {molecule.type}"
+                )
+
+        expected = expected_laws[molecule.type]
+        if laws != expected:
+            names = ", ".join(sorted(law.__name__ for law in expected))
+            raise ValueError(f"molecule {molecule.id!r}: expected {names}")
+
+    functions = {}
+    for id, type_ in state_types.items():
+        producers = transcription if type_ is MoleculeType.RNA else translation
+        equation = HillRepressed() if type_ is MoleculeType.RNA else LinearWithDecay()
+        producer = producers.get(id)
+        if producer is None or producer.params is None:
+            raise ValueError(f"molecule {id!r}: missing production function")
+        bindings = producer.params.bindings
+        if "decay" in bindings:
+            raise ValueError(
+                f"function {producer.id!r}: decay belongs to its own function"
+            )
+        functions[id] = Function(
+            producer.id, equation=equation, params=Params(**bindings, decay=decay[id])
+        )
+    return functions
 
 
 def _project(sample: OscillatorSample) -> _Projection:
@@ -433,22 +557,30 @@ def _project(sample: OscillatorSample) -> _Projection:
         for component in components
         for port in component.ports
     }
-    functions_by_component: dict[str, Function] = {}
-    function_ids = set()
-    for component in components:
-        if len(component.functions) != 1:
-            raise ValueError(
-                f"component {component.id!r}: expected one function, "
-                f"got {[function.id for function in component.functions]!r}"
-            )
-        (function,) = component.functions
-        if function.id in function_ids:
-            raise ValueError(
-                f"component {component.id!r}, function {function.id!r}: "
-                "duplicate function ID"
-            )
-        function_ids.add(function.id)
-        functions_by_component[component.id] = function
+    if any(
+        isinstance(molecule, Molecule)
+        and molecule.type is MoleculeType.DNA
+        and molecule.functions
+        for molecule in strain.genetic_network.molecules
+    ):
+        functions_by_component = _owned_expression_functions(strain, ports)
+    else:
+        functions_by_component = {}
+        function_ids = set()
+        for component in components:
+            if len(component.functions) != 1:
+                raise ValueError(
+                    f"component {component.id!r}: expected one function, "
+                    f"got {[function.id for function in component.functions]!r}"
+                )
+            (function,) = component.functions
+            if function.id in function_ids:
+                raise ValueError(
+                    f"component {component.id!r}, function {function.id!r}: "
+                    "duplicate function ID"
+                )
+            function_ids.add(function.id)
+            functions_by_component[component.id] = function
 
     explicit = {
         component.id: component.role
@@ -555,7 +687,7 @@ def _owner(
     species = []
     for component in components:
         if roles is not None and component.id not in roles:
-            # Authoring-only DNA has no P10 state or port bindings.
+            # DNA-owned functions project onto the RNA states.
             continue
         _component_owner(component, id)
         if component.functions and roles is None:

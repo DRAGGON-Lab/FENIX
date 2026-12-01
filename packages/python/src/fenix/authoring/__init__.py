@@ -23,7 +23,15 @@ from ._definitions import (
     Strain,
     Transcript,
 )
-from ._equations import HillRepressed, LinearWithDecay, Params, Symbol
+from ._equations import (
+    Decay,
+    HillRepressed,
+    HillTranscription,
+    LinearWithDecay,
+    Params,
+    Symbol,
+    Translation,
+)
 from ._oscillator import (
     GateParameters,
     Medium,
@@ -45,12 +53,14 @@ __all__ = [
     "Chassis",
     "Conditions",
     "ConstitutiveProduction",
+    "Decay",
     "FirstOrderDecay",
     "Function",
     "GateParameters",
     "GeneticNetwork",
     "GeneticNetworkBuilder",
     "HillRepressed",
+    "HillTranscription",
     "LinearWithDecay",
     "Measurement",
     "Medium",
@@ -80,6 +90,7 @@ __all__ = [
     "Strain",
     "Symbol",
     "Transcript",
+    "Translation",
     "commit_design",
     "commit_experiment",
 ]

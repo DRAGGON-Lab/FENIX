@@ -58,11 +58,15 @@ molecule and `GeneticNetwork("id", molecules=[...])` to assemble the network.
 `sbol_uri` records the identifier of a specific SBOL Component on the Python
 molecule.
 
-In the single-cell P10 notebook, the network contains DNA alongside the
-three RNA and three protein molecules. P10 compiles the six expression
-states. DNA entries are authoring records without function, count or
-observable bindings, and an SBOL link stays on the authoring object.
-Chemicals and complexes have no execution binding in the P10 template.
+In the single-cell P10 notebook, each DNA molecule owns a
+`HillTranscription()` function with a protein density input and a required
+RNA amount output. Each RNA molecule owns `Translation()`, with its own
+amount as the input and a protein amount as the output. RNA and protein
+each own a `Decay()` function with a `decay=(value, "1/s")` binding.
+Decay targets its owner. The adapter projects each transcription and RNA
+decay pair, and each translation and protein decay pair, onto the existing
+P10 gates. Initial counts and observations address the six expression
+states. SBOL links stay on the authoring objects.
 
 Construct each `MolecularComponent` with its functions, including each
 equation's `Params`, then assemble a `GeneticNetwork` from those components.
@@ -74,7 +78,8 @@ To refer to a component before constructing it, use a local
 functions after registration. Each `build()` returns an immutable snapshot
 in registration order.
 
-For the six-state single-cell P10 template, give each transcript a
+The earlier authoring form combines production and decay in one function
+on each expression state. Give each transcript a
 `HillRepressed()` equation with a protein's `.density` as its `input` and
 `basal`, `induced`, `threshold`, `hill_n` and `decay` scalar bindings.
 Give each protein a `LinearWithDecay()` equation with its transcript's

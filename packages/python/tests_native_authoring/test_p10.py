@@ -11,11 +11,13 @@ from fenix.authoring import (
     AssayRunError,
     Chassis,
     ConstitutiveProduction,
+    Decay,
     Function,
     GateParameters,
     GeneticNetwork,
     GeneticNetworkBuilder,
     HillRepressed,
+    HillTranscription,
     LinearWithDecay,
     Medium,
     Metabolism,
@@ -42,6 +44,7 @@ from fenix.authoring import (
     Strain,
     Symbol,
     Transcript,
+    Translation,
     commit_design,
     commit_experiment,
 )
@@ -294,13 +297,13 @@ class TestP10Authoring(unittest.TestCase):
             (Molecule("dimer", type=MoleculeType.COMPLEX), "does not support complex"),
             (
                 replace(dna, id="active", functions=network.molecules[1].functions),
-                "cannot have functions or an initial count",
+                "HillRepressed is not supported on DNA",
             ),
             (
                 replace(
                     dna, id="active", initial_count=Quantity(value=1, unit="molecule")
                 ),
-                "cannot have functions or an initial count",
+                "cannot have an initial count",
             ),
         ):
             invalid = GeneticNetwork("network", molecules=[extra, *network.molecules])
@@ -317,6 +320,103 @@ class TestP10Authoring(unittest.TestCase):
                     Observation("dna", target=PortRef(None, dna.id, "amount"))
                 ],
             )
+
+    def test_dna_transcription_and_rna_translation_project_to_the_same_p10_gates(self):
+        source = experiment_for("single-cell")
+        sample, observed = author_component_functions(source, inline=False, typed=True)
+        (strain,) = sample.strains
+        molecules = []
+        translations = {}
+        for component in strain.genetic_network.components:
+            if isinstance(component, Protein):
+                (function,) = component.functions
+                bindings = dict(function.params.bindings)
+                loss = bindings.pop("decay")
+                input_ = bindings["input"]
+                translations[input_.component_id] = replace(
+                    function,
+                    equation=Translation(),
+                    params=Params(**bindings, output=component.amount),
+                )
+                molecules.append(
+                    Molecule(
+                        component.id,
+                        type=MoleculeType.PROTEIN,
+                        functions=[
+                            Function(
+                                f"decay_{component.id}",
+                                equation=Decay(),
+                                params=Params(decay=loss),
+                            )
+                        ],
+                    )
+                )
+
+        for component in strain.genetic_network.components:
+            if isinstance(component, Transcript):
+                (function,) = component.functions
+                bindings = dict(function.params.bindings)
+                loss = bindings.pop("decay")
+                molecules.extend(
+                    (
+                        Molecule(
+                            f"gene_{component.id}",
+                            type=MoleculeType.DNA,
+                            functions=[
+                                replace(
+                                    function,
+                                    equation=HillTranscription(),
+                                    params=Params(**bindings, output=component.amount),
+                                )
+                            ],
+                        ),
+                        Molecule(
+                            component.id,
+                            type=MoleculeType.RNA,
+                            functions=[
+                                translations[component.id],
+                                Function(
+                                    f"decay_{component.id}",
+                                    equation=Decay(),
+                                    params=Params(decay=loss),
+                                ),
+                            ],
+                        ),
+                    )
+                )
+        order = {
+            row.id: index for index, row in enumerate(strain.genetic_network.components)
+        }
+        molecules.sort(key=lambda molecule: order.get(molecule.id, -1))
+
+        def candidate(molecules):
+            network = GeneticNetwork("network", molecules=molecules)
+            return replace(sample, strains=[replace(strain, genetic_network=network)])
+
+        authored = candidate(molecules)
+        design = commit_design(authored)
+        experiment = commit_experiment(authored, design=design, observations=observed)
+        self.assertEqual(design.reference, source.design.reference)
+        self.assertEqual(experiment.reference, source.reference)
+        self.assertEqual(
+            oscillators.compile_experiment(experiment).identity_bytes(),
+            oscillators.compile_experiment(source).identity_bytes(),
+        )
+
+        gene, *remainder = molecules
+        (function,) = gene.functions
+        bindings = dict(function.params.bindings)
+        for target, message in (
+            (PortRef(None, "protein1", "amount"), "transcription output must be RNA"),
+            (PortRef(None, "missing", "amount"), "unresolved.*output"),
+            (PortRef("other", "mrna1", "amount"), "owner.*conflicts"),
+        ):
+            wrong = replace(function, params=Params(**{**bindings, "output": target}))
+            with (
+                self.subTest(target=target),
+                self.assertRaisesRegex(ValueError, message),
+            ):
+                commit_design(candidate([replace(gene, functions=[wrong]), *remainder]))
 
     def test_builder_extra_graphs_are_inspectable_and_outside_p10(self):
         toggle = GeneticNetworkBuilder("mutual_repression")

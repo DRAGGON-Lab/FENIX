@@ -8,7 +8,16 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
-from ._equations import HillRepressed, LinearWithDecay, Params, Symbol, _Expression
+from ._equations import (
+    Decay,
+    HillRepressed,
+    HillTranscription,
+    LinearWithDecay,
+    Params,
+    Symbol,
+    Translation,
+    _Expression,
+)
 from ._equations import PortRef as PortRef
 
 
@@ -48,7 +57,16 @@ class Function:
     model: ConstitutiveProduction | FirstOrderDecay | None = None
     inputs: Sequence[PortRef] = ()
     outputs: Sequence[PortRef] = ()
-    equation: HillRepressed | LinearWithDecay | Symbol | _Expression | None = None
+    equation: (
+        HillRepressed
+        | LinearWithDecay
+        | HillTranscription
+        | Translation
+        | Decay
+        | Symbol
+        | _Expression
+        | None
+    ) = None
     params: Params | None = None
 
     def __post_init__(self) -> None:
