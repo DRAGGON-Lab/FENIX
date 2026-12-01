@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repressilator · MicroSimulator CPU</title>
+  <style>
+    body { background: #f5f7fb; color: #162338; font: 1rem system-ui; margin: 0; }
+    main { max-width: 54rem; margin: 3rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .3rem; }
+    #clock { color: #43536b; font-variant-numeric: tabular-nums; }
+    .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+    section { background: white; border: 1px solid #ccd6e4; border-radius: .7rem; padding: 1.1rem; }
+    h2 { font-size: 1rem; margin: 0 0 .8rem; }
+    svg { display: block; width: 100%; height: 12rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+    button { background: white; border: 1px solid #8798b3; border-radius: .4rem; padding: .5rem .85rem; color: inherit; font: inherit; }
+    #play { background: #2159a4; color: white; border-color: #2159a4; }
+    button:disabled { opacity: .55; }
+    #counts { margin: 0; }
+    .row, .row dd { display: grid; align-items: center; gap: .45rem; }
+    .row { grid-template-columns: 5rem 1fr; margin: .48rem 0; }
+    .row dd { grid-template-columns: 1fr 5rem; }
+    progress { width: 100%; accent-color: #2159a4; }
+    dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    #error { color: #a02a38; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Repressilator</h1>
+    <div id="clock" role="status">Connecting to MicroSimulator CPU…</div>
+    <div class="controls">
+      <button id="play" disabled>Play</button>
+      <button id="step" disabled>Step 5 s</button>
+      <button id="reset" disabled>Reset</button>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div class="views">
+      <section>
+        <h2>Stationary cell</h2>
+        <svg id="cell" role="img" aria-label="Side view of the fixed-volume rod">
+          <rect id="rod" fill="#dbeafe" stroke="#2159a4" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
+        </svg>
+      </section>
+      <section>
+        <h2>Molecules per cell</h2>
+        <dl id="counts"></dl>
+      </section>
+    </div>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const [play, step, reset] = ["play", "step", "reset"].map(byId);
+    const displayNumber = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
+    let playing = false, busy = false, state, timer;
+
+    function controls() {
+      play.textContent = playing ? "Pause" : "Play";
+      play.disabled = !state || busy || state.finished;
+      step.disabled = !state || busy || playing || state.finished;
+      reset.disabled = !state || busy;
+    }
+
+    function render() {
+      const {time_s, steps, length_um, radius_um, counts, finished} = state;
+      byId("clock").textContent = `MicroSimulator CPU · ${displayNumber.format(time_s)} s · ${steps.toLocaleString()} steps${finished ? " · Finished" : ""}`;
+      const width = length_um + 2 * radius_um;
+      const height = 2 * radius_um;
+      byId("cell").setAttribute("viewBox", `${-width * .1} ${-height * .6} ${width * 1.2} ${height * 2.2}`);
+      for (const [name, value] of Object.entries({width, height, rx: radius_um})) {
+        byId("rod").setAttribute(name, value);
+      }
+      const peak = Math.max(1, ...Object.values(counts));
+      const rows = Object.entries(counts).map(([species, count]) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        const name = document.createElement("dt");
+        name.textContent = species;
+        const bar = document.createElement("progress");
+        bar.setAttribute("aria-label", species);
+        bar.max = peak;
+        bar.value = Math.max(0, count);
+        const value = document.createElement("dd");
+        const number = document.createElement("span");
+        number.textContent = displayNumber.format(count);
+        value.append(bar, number);
+        row.append(name, value);
+        return row;
+      });
+      byId("counts").replaceChildren(...rows);
+    }
+
+    function pause() {
+      playing = false;
+      clearTimeout(timer);
+      controls();
+    }
+
+    async function request(route, method) {
+      if (busy) return;
+      busy = true;
+      controls();
+      try {
+        const response = await fetch(route, {method, cache: "no-store"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || response.statusText);
+        state = data;
+        byId("error").hidden = true;
+        render();
+        if (state.finished) pause();
+      } catch (error) {
+        pause();
+        byId("error").textContent = `Could not read the local session. ${error.message}`;
+        byId("error").hidden = false;
+      } finally {
+        busy = false;
+        controls();
+      }
+    }
+
+    async function tick() {
+      if (!playing) return;
+      await request("step", "POST");
+      if (playing) timer = setTimeout(tick, 100);
+    }
+
+    play.onclick = () => {
+      if (playing) pause();
+      else {
+        playing = true;
+        controls();
+        tick();
+      }
+    };
+    step.onclick = () => request("step", "POST");
+    reset.onclick = () => { pause(); request("reset", "POST"); };
+    request("state", "GET");
+  </script>
+</body>
+</html>
