@@ -1,4 +1,4 @@
-"""Execute both notebooks in fresh kernels and check their rendered outputs."""
+"""Execute example notebooks in fresh kernels and check their rendered outputs."""
 
 import argparse
 import os
@@ -10,7 +10,11 @@ from jupyter_client import AsyncKernelManager
 from nbclient import NotebookClient
 
 HERE = Path(__file__).resolve().parent
-NOTEBOOKS = {"single_cell_circuits": 6, "community_oscillators": 10}
+NOTEBOOKS = {
+    "single_cell_circuits": 6,
+    "community_oscillators": 10,
+    "repressilator_microsimulator": 2,
+}
 
 
 def check_outputs(notebook, minimum_figures):
@@ -37,9 +41,13 @@ def main():
     parser.add_argument(
         "--write", action="store_true", help="refresh committed outputs"
     )
+    parser.add_argument(
+        "--notebook", action="append", choices=NOTEBOOKS, help="select by notebook stem"
+    )
     args = parser.parse_args()
     os.environ.setdefault("MPLBACKEND", "module://matplotlib_inline.backend_inline")
-    for name, minimum_figures in NOTEBOOKS.items():
+    for name in args.notebook or NOTEBOOKS:
+        minimum_figures = NOTEBOOKS[name]
         path = HERE / f"{name}.ipynb"
         notebook = nbformat.read(path, as_version=4)
         if not args.write:

@@ -107,6 +107,8 @@ a reference toggle ODE, a reference nonlinear SSA and a reference delay model.
 
 The [exporter](export_repressilator.py) converts a committed P10 single-cell
 Design and its exact Experiment to a self-contained MicroSimulator Run JSON.
+The [handoff notebook](notebooks/repressilator_microsimulator.ipynb) shows the
+regulatory network, simulates two conditions in FENIX, and exports both Runs.
 The following pair matches the [single-cell circuit notebook](notebooks/single_cell_circuits.ipynb).
 From the FENIX root, with the locked Python environment installed, run:
 

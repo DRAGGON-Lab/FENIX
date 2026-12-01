@@ -6,6 +6,11 @@
 - [Community oscillators](community_oscillators.ipynb) tracks expression, phase
   and signal balance in a native three-strain repressilator and explores a
   reference well-mixed delay oscillator.
+- [Repressilator in FENIX and MicroSimulator](repressilator_microsimulator.ipynb)
+  draws the single-cell regulatory network, simulates two Experiments in FENIX,
+  and writes a standalone MicroSimulator Run for each condition. It saves the
+  Run documents and full FENIX results under `artifacts/repressilator-microsimulator/`.
+  MicroSimulator is needed only to open or execute the exported Runs.
 
 The figures and numerical checks are saved in the notebooks. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
