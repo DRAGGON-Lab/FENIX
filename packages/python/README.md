@@ -5,13 +5,17 @@ package governance ADR-P06. Python 3.12+; the runtime JCS dependency is `rfc8785
 
 ## M0 biological authoring
 
-`fenix.authoring` projects one fixed-volume `Strain` with one
-`MolecularComponent` into the native M0 BioIR documents. Declare `NoGrowth()`,
-a molecular-count port, and one production output and decay input on that
-port. Supply rates as native `ParameterAssignment` values in `molecule/s` and
+`fenix.authoring` projects one fixed-volume `Strain` with one component into
+the native M0 BioIR documents. Declare `NoGrowth()` and attach
+`ConstitutiveProduction` and `FirstOrderDecay` functions to a `Protein` such
+as GFP. Each function binds to the protein's amount by default. Supply rates
+as native `ParameterAssignment` values in `molecule/s` and
 `1/s`. Supply the initial count in `molecule` through the component's
 `initial_count` or one native `InitialCount` in `Conditions.intracellular`.
-Port references carry the strain, component, and port IDs.
+Use `gfp.amount` for observations. M0 projects the amount port from a typed
+component, and its observations must target that port. Explicit
+`MolecularComponent`, `PortSpec`, and owner-scoped `PortRef` declarations
+are also supported.
 
 `Sample.from_strain(..., profile="m0", design_id=..., design_revision=...)`
 uses the sample ID as the Experiment ID. `commit_design(sample)` returns the
@@ -49,14 +53,26 @@ uv run --project packages/python --locked --offline python -m unittest discover 
 
 ## P10 repressilator authoring
 
-Use `OscillatorSample.from_strain(...)` to author the six-state single-cell
-template as a `GeneticNetwork` of molecular components. Give each component one
-`Function` with an `equation` and immutable `Params`. A transcript uses
-`HillRepressed()` with a repressor density `input`, a transcript count `output`,
-and `basal`, `induced`, `threshold`, `hill_n` and `decay` scalar bindings.
-A protein uses `LinearWithDecay()` with a transcript count `input`, a protein
-count `output`, and `rate` and `decay` bindings. Ports use owner-scoped
-`PortRef`s and scalars use explicit `(value, unit)` pairs.
+Use `GeneticNetworkBuilder` to register each `Transcript` and `Protein` once,
+then use `add_function(component, function)` to wire their equations. Pass the
+immutable `build()` snapshot to the strain. The builder retains registration
+order and can continue editing after each snapshot. Components can also take
+functions and an initial count at construction.
+
+For the six-state single-cell P10 template, give each transcript a
+`HillRepressed()` equation with a protein's `.density` as its `input` and
+`basal`, `induced`, `threshold`, `hill_n` and `decay` scalar bindings.
+Give each protein a `LinearWithDecay()` equation with its transcript's
+`.amount` as its `input` and `rate` and `decay` bindings. The `output`
+defaults to the owning component's amount. You can also bind it explicitly
+to that same amount. Use explicit `(value, unit)` pairs for scalars.
+
+`OscillatorSample.from_strain(...)` resolves local ports to the containing
+strain for functions, initial counts, and observations. It assigns the
+`cell` owner role and begins the state mapping at the lexicographically first
+transcript ID, then follows the repression ring. Pass `first_transcript` to
+choose where the mapping starts. Existing authoring with a complete explicit
+set of strain and component roles is also supported.
 
 The same bindings work with inline equations. For example, create
 `rate = Symbol("rate")`, `input_port = Symbol("input")`,

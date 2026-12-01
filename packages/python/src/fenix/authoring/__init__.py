@@ -9,14 +9,17 @@ from ._definitions import (
     FirstOrderDecay,
     Function,
     GeneticNetwork,
+    GeneticNetworkBuilder,
     Metabolism,
     MolecularComponent,
     NoGrowth,
     Observation,
     PortRef,
     PortSpec,
+    Protein,
     Sample,
     Strain,
+    Transcript,
 )
 from ._equations import HillRepressed, LinearWithDecay, Params, Symbol
 from ._oscillator import (
@@ -44,6 +47,7 @@ __all__ = [
     "Function",
     "GateParameters",
     "GeneticNetwork",
+    "GeneticNetworkBuilder",
     "HillRepressed",
     "LinearWithDecay",
     "Measurement",
@@ -62,6 +66,7 @@ __all__ = [
     "Population",
     "PortRef",
     "PortSpec",
+    "Protein",
     "RunResult",
     "Sample",
     "SignalLoss",
@@ -70,6 +75,7 @@ __all__ = [
     "Simulation",
     "Strain",
     "Symbol",
+    "Transcript",
     "commit_design",
     "commit_experiment",
 ]

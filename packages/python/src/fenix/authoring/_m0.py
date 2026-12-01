@@ -11,9 +11,13 @@ from ._definitions import (
     MolecularComponent,
     Observation,
     PortRef,
+    Protein,
     Sample,
     Strain,
+    _amount_ref,
+    _component_owner,
     _require_fixed_strain,
+    _scope_ref,
 )
 
 
@@ -28,10 +32,11 @@ def _resolve(
     strain: Strain, component: MolecularComponent, ref: PortRef
 ) -> bioir.PortReference:
     if type(ref) is not PortRef:
-        raise TypeError("expected an owner-scoped PortRef")
-    if ref.owner_id != strain.id or ref.component_id != component.id:
+        raise TypeError("expected a PortRef")
+    ref = _scope_ref(ref, strain.id, "M0")
+    if ref.component_id != component.id:
         raise ValueError(f"port {ref!r} must target {strain.id}/{component.id}")
-    if len(component.ports) != 1 or component.ports[0].id != ref.port_id:
+    if ref.port_id != _amount_ref(component, "M0").port_id:
         raise ValueError(f"unresolved M0 amount port {ref!r}")
     return bioir.PortReference(species=ref.component_id, port=ref.port_id)
 
@@ -47,29 +52,31 @@ def commit_design(sample: Sample) -> bioir.DesignDocument:
     component = _component(sample)
     if strain.role is not None or component.role is not None:
         raise ValueError("M0 does not support template roles")
-    if component.compartment != strain.id:
-        raise ValueError(f"M0 component compartment must be {strain.id!r}")
-    ports = tuple(bioir.Port(id=port.id, kind=port.kind) for port in component.ports)
-    species = bioir.Species(
-        id=component.id, compartment=component.compartment, ports=ports
+    owner = _component_owner(component, strain.id)
+    ports = tuple(
+        bioir.Port(id=port.id, kind=port.kind)
+        for port in component.ports
+        if not isinstance(component, Protein) or port.kind != "density_out"
     )
+    species = bioir.Species(id=component.id, compartment=owner, ports=ports)
     parameters = []
     functions = []
     for function in component.functions:
         model = function.model
         if type(model) is ConstitutiveProduction:
             kind, unit = "constitutive_production", "molecule/s"
-            if function.inputs or len(function.outputs) != 1:
-                raise ValueError(f"{function.id!r} requires one output and no inputs")
-            ref = function.outputs[0]
+            if function.inputs or len(function.outputs) > 1:
+                raise ValueError(f"{function.id!r} accepts one output and no inputs")
+            binding = function.outputs
         elif type(model) is FirstOrderDecay:
             kind, unit = "first_order_decay", "1/s"
-            if function.outputs or len(function.inputs) != 1:
-                raise ValueError(f"{function.id!r} requires one input and no outputs")
-            ref = function.inputs[0]
+            if function.outputs or len(function.inputs) > 1:
+                raise ValueError(f"{function.id!r} accepts one input and no outputs")
+            binding = function.inputs
         else:
             raise ValueError(f"unsupported M0 model for function {function.id!r}")
 
+        ref = binding[0] if binding else _amount_ref(component, function.id)
         target = _resolve(strain, component, ref)
         parameters.append(bioir.Parameter(id=model.parameter_id, unit=unit))
         functions.append(

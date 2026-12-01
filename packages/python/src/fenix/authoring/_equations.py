@@ -9,7 +9,9 @@ from types import MappingProxyType
 
 @dataclass(frozen=True, slots=True)
 class PortRef:
-    owner_id: str
+    """An explicit endpoint, or a network-local endpoint when owner_id is None."""
+
+    owner_id: str | None
     component_id: str
     port_id: str
 
