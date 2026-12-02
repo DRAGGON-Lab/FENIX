@@ -1,4 +1,4 @@
-"""Start a local browser preview of a single-cell MicroSimulator Run."""
+"""Open a MicroSimulator Run in a local viewer."""
 
 import json
 import os
@@ -15,6 +15,16 @@ from queue import Empty, Queue
 from tempfile import TemporaryFile
 from threading import Thread
 
+MICROSIMULATOR_ROOT = Path(__file__).resolve().parents[3] / "MicroSimulator"
+
+
+def _stop(process: subprocess.Popen) -> None:
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
 
 @dataclass
 class Viewer:
@@ -28,22 +38,83 @@ class Viewer:
         """Stop this viewer and release its native MicroSimulator session."""
         if self.process.stdin is not None:
             self.process.stdin.close()
-        try:
-            self.process.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            self.process.kill()
-            self.process.wait()
+        _stop(self.process)
         if self.process.stdout is not None:
             self.process.stdout.close()
 
 
+@dataclass
+class DesktopViewer:
+    run_path: Path
+    process: subprocess.Popen
+
+    def _repr_html_(self) -> str:
+        return (
+            "<p>In MicroSimulator, choose <strong>Open a document</strong> "
+            "and select this Run. Then press <strong>Play</strong>.</p>"
+            f"<p><code>{escape(str(self.run_path))}</code></p>"
+        )
+
+    def close(self) -> None:
+        """Close the desktop instance started by this notebook."""
+        if self.process.poll() is None:
+            self.process.terminate()
+        _stop(self.process)
+
+
+def _desktop_executable() -> Path:
+    configured = os.environ.get("MICROSIMULATOR_APP")
+    if configured:
+        candidates = [Path(configured).expanduser().absolute()]
+    else:
+        targets = [
+            MICROSIMULATOR_ROOT / "target" / name for name in ("release", "debug")
+        ]
+        candidates = [
+            *(target / "bundle/macos/MicroSimulator.app" for target in targets),
+            *(target / "MicroSimulator" for target in targets),
+            Path("/Applications/MicroSimulator.app"),
+            Path.home() / "Applications/MicroSimulator.app",
+        ]
+    for candidate in candidates:
+        if candidate.suffix == ".app":
+            candidate /= "Contents/MacOS/MicroSimulator"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    raise RuntimeError(
+        "MicroSimulator desktop executable not found. Set MICROSIMULATOR_APP "
+        "to the installed executable or .app bundle."
+    )
+
+
+def open_desktop_viewer(run_path: Path) -> DesktopViewer:
+    """Start a dedicated desktop window and identify the document to open."""
+    run_path = run_path.resolve(strict=True)
+    executable = _desktop_executable()
+    with TemporaryFile(mode="w+t", encoding="utf-8") as errors:
+        process = subprocess.Popen(
+            [str(executable)],
+            cwd=executable.parent,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=errors,
+        )
+        try:
+            process.wait(timeout=0.5)
+        except subprocess.TimeoutExpired:
+            return DesktopViewer(run_path, process)
+        errors.seek(0)
+        raise RuntimeError(
+            f"MicroSimulator desktop exited during startup. {errors.read().strip()}"
+        )
+
+
 def _microsimulator_python() -> Path:
     configured = os.environ.get("MICROSIMULATOR_PYTHON")
-    fenix_root = Path(__file__).resolve().parents[2]
     python_bin = Path("Scripts/python.exe" if os.name == "nt" else "bin/python")
     candidates = [
         Path(sys.executable),
-        fenix_root.parent / "MicroSimulator" / ".venv" / python_bin,
+        MICROSIMULATOR_ROOT / ".venv" / python_bin,
     ]
     if cli := shutil.which("microsimulator"):
         candidates.append(Path(cli).parent / python_bin.name)
@@ -75,8 +146,12 @@ def _microsimulator_python() -> Path:
     )
 
 
-def open_viewer(run_path: Path) -> Viewer:
-    """Open the browser and return a handle to the running native session."""
+def open_viewer(run_path: Path, *, backend: str = "browser") -> Viewer | DesktopViewer:
+    """Open a paused Run in the browser or start the installed desktop app."""
+    if backend == "desktop":
+        return open_desktop_viewer(run_path)
+    if backend != "browser":
+        raise ValueError("backend must be 'browser' or 'desktop'")
     viewer = start_viewer(run_path, microsimulator_python=_microsimulator_python())
     try:
         webbrowser.open(viewer.url)
@@ -128,28 +203,57 @@ def serve(run_path: Path) -> None:
 
     document = ms.read_document(run_path)
     session = ms.Session(document)
-    extension = document["spec"]["model"]["spec"]["extensions"]["FENIX_p10_export"]
-    volume = extension["conversion_volume_um3"]
-    species_order = list(extension["state_to_species"].values())
+    model = document["spec"]["model"]
+    model_spec = model["spec"]
+    title = model_spec.get("title") or model.get("metadata", {}).get(
+        "name", "MicroSimulator"
+    )
+    time_unit = model_spec.get("units", {}).get("time", "s")
+    extension = model_spec.get("extensions", {}).get("FENIX_p10_export")
     page = Path(__file__).with_suffix(".html").read_bytes()
     prefix = f"/{secrets.token_urlsafe(24)}"
-    batch_steps = max(1, round(5 / session.time_step))
+    batch_steps = max(1, round((5 if extension else 0.2) / session.time_step))
 
     def state() -> bytes:
         header, _ = session.frame()
         frame = json.loads(header)["scene"]["frame"]
-        (cell,) = frame["cells"]
-        counts = dict(
-            zip(frame["channel_metadata"]["species"], cell["species"], strict=True)
-        )
+        cells = frame["cells"]
+        counts = None
+        if extension and len(cells) == 1:
+            levels = dict(
+                zip(
+                    frame["channel_metadata"]["species"],
+                    cells[0]["species"],
+                    strict=True,
+                )
+            )
+            counts = {
+                name: extension["conversion_volume_um3"] * levels[name]
+                for name in extension["state_to_species"].values()
+            }
         return json.dumps(
             {
-                "time_s": session.time,
+                "title": title,
+                "time": session.time,
+                "time_unit": time_unit,
+                "batch_time": batch_steps * session.time_step,
                 "steps": session.completed_steps,
                 "finished": session.stop_reached,
-                "length_um": cell["length"],
-                "radius_um": cell["radius"],
-                "counts": {name: volume * counts[name] for name in species_order},
+                "cells": [
+                    {
+                        key: cell[key]
+                        for key in (
+                            "id",
+                            "parent_id",
+                            "position",
+                            "direction",
+                            "length",
+                            "radius",
+                        )
+                    }
+                    for cell in cells
+                ],
+                "counts": counts,
             },
             allow_nan=False,
         ).encode()
@@ -193,6 +297,10 @@ def serve(run_path: Path) -> None:
             if self.headers.get("Host") != host or self.headers.get("Origin") != origin:
                 self.send_error(403)
                 return
+            if self.path == f"{prefix}/close":
+                self.respond(b"", "text/plain", status=204)
+                Thread(target=server.shutdown, daemon=True).start()
+                return
             if self.path not in (f"{prefix}/step", f"{prefix}/reset"):
                 self.send_error(404)
                 return
@@ -215,7 +323,10 @@ def serve(run_path: Path) -> None:
 
         # EOF arrives on explicit close or when the notebook kernel exits.
         def watch_notebook() -> None:
-            sys.stdin.buffer.read()
+            # This thread may still be waiting when the browser closes first.
+            # Use the descriptor without holding a buffered I/O lock at exit.
+            while os.read(sys.stdin.fileno(), 1):
+                pass
             server.shutdown()
 
         Thread(target=watch_notebook, daemon=True).start()

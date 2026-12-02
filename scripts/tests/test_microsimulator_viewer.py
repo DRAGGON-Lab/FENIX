@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,10 +12,53 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from examples.export_repressilator import export_repressilator
-from examples.notebooks.microsimulator_viewer import open_viewer, start_viewer
+from examples.notebooks.microsimulator_viewer import (
+    _desktop_executable,
+    open_viewer,
+    start_viewer,
+)
 
-FIXTURE = Path(__file__).resolve().parents[2] / "spec/oscillators/examples/single-cell"
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = ROOT / "spec/oscillators/examples/single-cell"
+COLONY = ROOT / "examples/notebooks/planar_colony.run.json"
 MICROSIMULATOR_PYTHON = os.environ.get("MICROSIMULATOR_PYTHON")
+
+
+class TestDesktopViewer(unittest.TestCase):
+    def test_configured_bundle_opens_an_owned_process(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "Micro Simulator.app"
+            executable = app / "Contents/MacOS/MicroSimulator"
+            executable.parent.mkdir(parents=True)
+            executable.touch(mode=0o755)
+            with (
+                patch.dict(os.environ, {"MICROSIMULATOR_APP": str(app)}),
+                patch(
+                    "examples.notebooks.microsimulator_viewer.subprocess.Popen"
+                ) as spawn,
+            ):
+                spawn.return_value.wait.side_effect = [
+                    subprocess.TimeoutExpired(str(executable), 0.5),
+                    0,
+                ]
+                spawn.return_value.poll.return_value = None
+                viewer = open_viewer(COLONY, backend="desktop")
+                self.assertEqual(spawn.call_args.args[0], [str(executable)])
+                self.assertIn(str(COLONY), viewer._repr_html_())
+                viewer.close()
+                spawn.return_value.terminate.assert_called_once_with()
+
+    def test_missing_configured_application_fails_explicitly(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.dict(os.environ, {"MICROSIMULATOR_APP": directory}),
+            self.assertRaisesRegex(RuntimeError, "desktop executable not found"),
+        ):
+            _desktop_executable()
+
+    def test_unknown_backend_fails_before_launch(self):
+        with self.assertRaisesRegex(ValueError, "backend must be"):
+            open_viewer(COLONY, backend="unknown")
 
 
 @unittest.skipUnless(
@@ -49,16 +93,53 @@ class TestMicroSimulatorViewer(unittest.TestCase):
         self.assertEqual(urlsplit(self.viewer.url).hostname, "127.0.0.1")
         self.assertIn(b"MicroSimulator CPU", self.read())
         initial = json.loads(self.read("state"))
-        self.assertEqual(initial["time_s"], 0)
+        self.assertEqual(initial["time"], 0)
+        self.assertEqual(initial["time_unit"], "s")
+        self.assertEqual(len(initial["cells"]), 1)
         self.assertEqual(len(initial["counts"]), 6)
         advanced = json.loads(self.read("step", origin=self.origin))
-        self.assertEqual(advanced["time_s"], 5)
+        self.assertEqual(advanced["time"], 5)
         self.assertEqual(advanced["steps"], 320)
         self.assertNotEqual(advanced["counts"], initial["counts"])
         self.assertEqual(json.loads(self.read("state")), advanced)
         self.assertEqual(json.loads(self.read("reset", origin=self.origin)), initial)
         self.viewer.close()
         self.assertEqual(self.viewer.process.returncode, 0)
+
+    def test_colony_starts_paused_grows_divides_and_closes(self):
+        colony = start_viewer(COLONY, microsimulator_python=Path(MICROSIMULATOR_PYTHON))
+        self.addCleanup(colony.close)
+        origin = f"http://{urlsplit(colony.url).netloc}"
+
+        def request(route, method):
+            with urlopen(
+                Request(colony.url + route, method=method, headers={"Origin": origin}),
+                timeout=3,
+            ) as response:
+                return response.read()
+
+        initial = json.loads(request("state", "GET"))
+        self.assertEqual(initial["steps"], 0)
+        self.assertEqual(initial["time_unit"], "h")
+        self.assertEqual(len(initial["cells"]), 1)
+        self.assertEqual(initial, json.loads(request("state", "GET")))
+        grown = json.loads(request("step", "POST"))
+        self.assertGreater(grown["cells"][0]["length"], initial["cells"][0]["length"])
+        for _ in range(100):
+            if grown["finished"]:
+                break
+            grown = json.loads(request("step", "POST"))
+        self.assertTrue(grown["finished"])
+        self.assertEqual(len(grown["cells"]), 32)
+        self.assertTrue(
+            all(
+                cell["position"][2] == cell["direction"][2] == 0
+                for cell in grown["cells"]
+            )
+        )
+        self.assertEqual(initial, json.loads(request("reset", "POST")))
+        self.assertEqual(request("close", "POST"), b"")
+        self.assertEqual(colony.process.wait(timeout=3), 0)
 
     def test_state_controls_require_capability_and_same_origin(self):
         with self.assertRaises(HTTPError) as denied:

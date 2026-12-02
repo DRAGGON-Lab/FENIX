@@ -1,0 +1,33 @@
+{
+  "apiVersion": "microsimulator.org/v1alpha1",
+  "kind": "Run",
+  "metadata": {"name": "planar-colony"},
+  "spec": {
+    "model": {
+      "metadata": {"name": "planar-colony"},
+      "spec": {
+        "title": "One cell to a colony",
+        "units": {"time": "h"},
+        "strains": [
+          {
+            "name": "cell",
+            "radius": 1,
+            "growth": 0.5,
+            "divisionLength": {"type": "Uniform", "lower": 3.2, "upper": 3.8},
+            "jitter": "XY",
+            "founders": [
+              {"position": [0, 0, 0], "direction": [1, 0, 0], "length": 2}
+            ]
+          }
+        ],
+        "environment": {"device": {"type": "Dish", "radius": 60, "height": 2}},
+        "numerics": {"contact": {"maxIterations": 5000}}
+      }
+    },
+    "seed": "42",
+    "timeStep": 0.05,
+    "stop": {"steps": 400, "cellCount": 32},
+    "backend": {"type": "CPU"},
+    "reservedCapacity": 64
+  }
+}

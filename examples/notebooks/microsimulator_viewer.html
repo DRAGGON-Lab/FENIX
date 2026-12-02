@@ -3,92 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Repressilator · MicroSimulator CPU</title>
+  <title>MicroSimulator colony viewer</title>
   <style>
-    body { background: #f5f7fb; color: #162338; font: 1rem system-ui; margin: 0; }
-    main { max-width: 54rem; margin: 3rem auto; padding: 0 1rem; }
-    h1 { margin-bottom: .3rem; }
-    #clock { color: #43536b; font-variant-numeric: tabular-nums; }
-    .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
-    section { background: white; border: 1px solid #ccd6e4; border-radius: .7rem; padding: 1.1rem; }
-    h2 { font-size: 1rem; margin: 0 0 .8rem; }
-    svg { display: block; width: 100%; height: 12rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
-    button { background: white; border: 1px solid #8798b3; border-radius: .4rem; padding: .5rem .85rem; color: inherit; font: inherit; }
-    #play { background: #2159a4; color: white; border-color: #2159a4; }
-    button:disabled { opacity: .55; }
-    #counts { margin: 0; }
-    .row, .row dd { display: grid; align-items: center; gap: .45rem; }
-    .row { grid-template-columns: 5rem 1fr; margin: .48rem 0; }
-    .row dd { grid-template-columns: 1fr 5rem; }
-    progress { width: 100%; accent-color: #2159a4; }
-    dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-    #error { color: #a02a38; }
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #0b151a; color: #ecf4f1; font: 1rem system-ui; }
+    main { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin: 0 0 .3rem; font-size: clamp(1.55rem, 4vw, 2.35rem); }
+    #clock { color: #b3ccc6; font-variant-numeric: tabular-nums; }
+    .stage { background: #101f26; border: 1px solid #36505a; border-radius: .8rem; overflow: hidden; }
+    canvas { display: block; width: 100%; height: clamp(19rem, 64vh, 42rem); }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1rem 0; }
+    button { background: #172a31; border: 1px solid #4b686b; border-radius: .45rem; padding: .52rem .9rem; color: inherit; font: inherit; cursor: pointer; }
+    #play { min-width: 5.4rem; background: #91e4c5; border-color: #91e4c5; color: #0a2520; }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible { outline: 2px solid #d6fff0; outline-offset: 3px; }
+    #error { color: #ffb2a8; }
+    #counts { margin: 0; display: grid; grid-template-columns: auto auto; gap: .25rem .8rem; width: max-content; }
+    #counts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Repressilator</h1>
+    <h1 id="title">MicroSimulator</h1>
     <div id="clock" role="status">Connecting to MicroSimulator CPU…</div>
     <div class="controls">
       <button id="play" disabled>Play</button>
-      <button id="step" disabled>Step 5 s</button>
+      <button id="step" disabled>Step</button>
       <button id="reset" disabled>Reset</button>
+      <button id="close">Close viewer</button>
     </div>
     <p id="error" role="alert" hidden></p>
-    <div class="views">
-      <section>
-        <h2>Stationary cell</h2>
-        <svg id="cell" role="img" aria-label="Side view of the fixed-volume rod">
-          <rect id="rod" fill="#dbeafe" stroke="#2159a4" stroke-width="2" vector-effect="non-scaling-stroke"></rect>
-        </svg>
-      </section>
-      <section>
-        <h2>Molecules per cell</h2>
-        <dl id="counts"></dl>
-      </section>
+    <div id="stage" class="stage">
+      <canvas id="plane" role="img" aria-label="Top view of cells on the XY plane"></canvas>
     </div>
+    <section id="measurements" hidden>
+      <h2>Molecules per cell</h2>
+      <dl id="counts"></dl>
+    </section>
   </main>
   <script>
     const byId = id => document.getElementById(id);
-    const [play, step, reset] = ["play", "step", "reset"].map(byId);
-    const displayNumber = new Intl.NumberFormat(undefined, {maximumFractionDigits: 1});
-    let playing = false, busy = false, state, timer;
+    const [play, step, reset, close, plane] = ["play", "step", "reset", "close", "plane"].map(byId);
+    const number = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+    let playing = false, busy = false, closed = false, state, timer;
 
     function controls() {
       play.textContent = playing ? "Pause" : "Play";
-      play.disabled = !state || busy || state.finished;
-      step.disabled = !state || busy || playing || state.finished;
-      reset.disabled = !state || busy;
+      play.disabled = closed || !state || (!playing && (busy || state.finished));
+      step.disabled = closed || !state || busy || playing || state.finished;
+      reset.disabled = closed || !state || busy;
+      close.disabled = closed;
+    }
+
+    function drawPlane() {
+      if (!state || closed) return;
+      const rect = plane.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      plane.width = Math.max(1, Math.round(rect.width * dpr));
+      plane.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = plane.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const width = plane.width / dpr, height = plane.height / dpr;
+      const cells = state.cells;
+      let extent = 5;
+      for (const cell of cells) {
+        const [x, y] = cell.position;
+        extent = Math.max(extent, Math.max(Math.abs(x), Math.abs(y)) + cell.length / 2 + cell.radius);
+      }
+      const scale = Math.min(width, height) / (extent * 2.5);
+      const toX = x => width / 2 + x * scale;
+      const toY = y => height / 2 - y * scale;
+      const grid = scale * (extent > 12 ? 5 : 2);
+      ctx.fillStyle = "#41616a";
+      for (let x = (width / 2) % grid; x < width; x += grid) {
+        for (let y = (height / 2) % grid; y < height; y += grid) {
+          ctx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
+
+      ctx.lineCap = "round";
+      for (const cell of cells) {
+        const [x, y] = cell.position, [dx, dy] = cell.direction;
+        const h = cell.length / 2, diameter = 2 * cell.radius * scale;
+        ctx.beginPath();
+        ctx.moveTo(toX(x - h * dx), toY(y - h * dy));
+        ctx.lineTo(toX(x + h * dx), toY(y + h * dy));
+        ctx.strokeStyle = "#d1fff2";
+        ctx.lineWidth = diameter + 1;
+        ctx.stroke();
+        ctx.strokeStyle = "#49af9a";
+        ctx.lineWidth = diameter;
+        ctx.stroke();
+      }
+
+      const x = 18, y = height - 22;
+      ctx.strokeStyle = "#b3ccc6";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 2 * scale, y);
+      ctx.stroke();
+      ctx.fillStyle = "#d6e8e2";
+      ctx.font = "12px system-ui";
+      ctx.fillText("2 µm", x, y - 6);
     }
 
     function render() {
-      const {time_s, steps, length_um, radius_um, counts, finished} = state;
-      byId("clock").textContent = `MicroSimulator CPU · ${displayNumber.format(time_s)} s · ${steps.toLocaleString()} steps${finished ? " · Finished" : ""}`;
-      const width = length_um + 2 * radius_um;
-      const height = 2 * radius_um;
-      byId("cell").setAttribute("viewBox", `${-width * .1} ${-height * .6} ${width * 1.2} ${height * 2.2}`);
-      for (const [name, value] of Object.entries({width, height, rx: radius_um})) {
-        byId("rod").setAttribute(name, value);
-      }
-      const peak = Math.max(1, ...Object.values(counts));
-      const rows = Object.entries(counts).map(([species, count]) => {
-        const row = document.createElement("div");
-        row.className = "row";
+      const {title, time, time_unit, steps, cells, counts, finished, batch_time} = state;
+      byId("title").textContent = title;
+      document.title = title + " · MicroSimulator";
+      byId("clock").textContent = `${number.format(time)} ${time_unit} · ${cells.length} ${cells.length === 1 ? "cell" : "cells"} · ${steps.toLocaleString()} steps${finished ? " · Finished" : ""}`;
+      step.textContent = `Step ${number.format(batch_time)} ${time_unit}`;
+      plane.setAttribute("aria-label", `Top view of ${cells.length} ${cells.length === 1 ? "cell" : "cells"} on the XY plane`);
+      drawPlane();
+      byId("measurements").hidden = counts === null;
+      if (counts === null) return;
+      const entries = [];
+      for (const [species, count] of Object.entries(counts)) {
         const name = document.createElement("dt");
         name.textContent = species;
-        const bar = document.createElement("progress");
-        bar.setAttribute("aria-label", species);
-        bar.max = peak;
-        bar.value = Math.max(0, count);
         const value = document.createElement("dd");
-        const number = document.createElement("span");
-        number.textContent = displayNumber.format(count);
-        value.append(bar, number);
-        row.append(name, value);
-        return row;
-      });
-      byId("counts").replaceChildren(...rows);
+        value.textContent = number.format(count);
+        entries.push(name, value);
+      }
+      byId("counts").replaceChildren(...entries);
     }
 
     function pause() {
@@ -98,18 +136,20 @@
     }
 
     async function request(route, method) {
-      if (busy) return;
+      if (busy || closed) return;
       busy = true;
       controls();
       try {
         const response = await fetch(route, {method, cache: "no-store"});
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || response.statusText);
+        if (closed) return;
         state = data;
         byId("error").hidden = true;
         render();
         if (state.finished) pause();
       } catch (error) {
+        if (closed) return;
         pause();
         byId("error").textContent = `Could not read the local session. ${error.message}`;
         byId("error").hidden = false;
@@ -122,7 +162,14 @@
     async function tick() {
       if (!playing) return;
       await request("step", "POST");
-      if (playing) timer = setTimeout(tick, 100);
+      if (playing) timer = setTimeout(tick, 120);
+    }
+
+    function endSession() {
+      if (closed) return;
+      closed = true;
+      pause();
+      fetch("close", {method: "POST", keepalive: true}).catch(() => {});
     }
 
     play.onclick = () => {
@@ -135,6 +182,16 @@
     };
     step.onclick = () => request("step", "POST");
     reset.onclick = () => { pause(); request("reset", "POST"); };
+    close.onclick = () => {
+      endSession();
+      byId("clock").textContent = "Viewer closed. Run the notebook’s open cell to start again.";
+      byId("stage").hidden = true;
+      byId("measurements").hidden = true;
+      byId("error").hidden = true;
+      if (window.opener) window.close();
+    };
+    window.addEventListener("pagehide", endSession);
+    window.addEventListener("resize", drawPlane);
     request("state", "GET");
   </script>
 </body>
