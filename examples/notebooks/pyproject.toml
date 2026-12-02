@@ -3,7 +3,7 @@ name = "fenix-circuit-notebooks"
 version = "0.0.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fenix-bio",
+    "fenix-bio[sbol]",
     "ipykernel>=6,<8",
     "jupyter-client>=8,<9",
     "jupyterlab>=4,<5",
