@@ -325,12 +325,13 @@ sbol = [
 
 [package.metadata]
 requires-dist = [
+    { name = "matplotlib", marker = "extra == 'plot'", specifier = ">=3.10,<4" },
     { name = "numpy", specifier = ">=2.0,<2.8" },
     { name = "rfc8785", specifier = ">=0.1.4,<0.2" },
     { name = "sbol3", marker = "extra == 'sbol'", specifier = ">=1.2,<1.3" },
     { name = "scipy", specifier = ">=1.18.1,<1.19" },
 ]
-provides-extras = ["sbol"]
+provides-extras = ["sbol", "plot"]
 
 [package.metadata.requires-dev]
 dev = [
