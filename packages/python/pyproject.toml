@@ -16,6 +16,9 @@ dependencies = [
     "scipy>=1.18.1,<1.19",
 ]
 
+[project.optional-dependencies]
+sbol = ["sbol3>=1.2,<1.3"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -32,6 +35,10 @@ select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
 python_version = "3.12"
 strict = true
 packages = ["fenix"]
+
+[[tool.mypy.overrides]]
+module = ["sbol3", "sbol3.*"]
+ignore_missing_imports = true
 
 [dependency-groups]
 dev = [

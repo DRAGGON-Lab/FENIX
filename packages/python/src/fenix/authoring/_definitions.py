@@ -7,6 +7,7 @@ from dataclasses import KW_ONLY, dataclass, field, replace
 from enum import StrEnum
 from os import PathLike
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
 from ._equations import (
@@ -20,6 +21,9 @@ from ._equations import (
     _Expression,
 )
 from ._equations import PortRef as PortRef
+
+if TYPE_CHECKING:
+    import sbol3
 
 
 def _freeze_metadata(value: object) -> object:
@@ -212,6 +216,18 @@ class GeneticNetwork:
         from ._diagram import _render
 
         return _render(self.to_dot(show_decay=show_decay, owner_id=owner_id), path)
+
+    def to_sbol(
+        self,
+        *,
+        namespace: str,
+        owner_id: str | None = None,
+        path: str | PathLike[str] | None = None,
+    ) -> sbol3.Document:
+        """Return a validated SBOL3 document for this molecular network."""
+        from ._sbol import _genetic_document
+
+        return _genetic_document(self, namespace, owner_id, path)
 
 
 @dataclass(frozen=True, slots=True)

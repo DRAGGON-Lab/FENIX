@@ -7,6 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
+PYTHON_LOCK = "packages/python/uv.lock"
+REVIEWED_PYTHON_LOCK = HERE / "reviewed-python.uv.lock"
 
 
 def object_id(kind, raw):
@@ -72,7 +74,7 @@ def main():
             ".github/workflows/community-reference.yml",
             "conformance/julia_ode/Project.toml",
             "conformance/julia_ode/Manifest.toml",
-            "packages/python/uv.lock",
+            PYTHON_LOCK,
         )
     )
     raw = (ROOT / "spec/community/review-manifest.json").read_bytes()
@@ -83,9 +85,13 @@ def main():
     fingerprints = json.loads(raw)["sha256"]
     assert set(fingerprints) == inventory
     for name, expected in fingerprints.items():
-        path = ROOT / name
+        path = REVIEWED_PYTHON_LOCK if name == PYTHON_LOCK else ROOT / name
         assert not path.is_symlink() and path.resolve().is_relative_to(ROOT)
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == expected, name
+        data = path.read_bytes()
+        assert hashlib.sha256(data).hexdigest() == expected, name
+        if name == PYTHON_LOCK:
+            (reviewed,) = (row for row in rows if row["path"] == name)
+            assert object_id("blob", data) == reviewed["oid"], name
     print(
         f"PASS retained commit/tree proof and all {len(inventory)} packet fingerprints (no Git or network)"
     )

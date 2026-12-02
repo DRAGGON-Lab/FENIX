@@ -33,6 +33,7 @@ from ._equations import (
     Symbol,
     Translation,
 )
+from ._genomic import GenomicDiagram, GenomicNetwork
 from ._oscillator import (
     GateParameters,
     Medium,
@@ -60,6 +61,8 @@ __all__ = [
     "GateParameters",
     "GeneticNetwork",
     "GeneticNetworkBuilder",
+    "GenomicDiagram",
+    "GenomicNetwork",
     "HillRepressed",
     "HillTranscription",
     "LinearWithDecay",
