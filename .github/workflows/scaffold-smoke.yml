@@ -69,10 +69,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y graphviz
-          uv sync --project packages/python --locked --extra sbol
+          uv sync --project packages/python --locked --extra sbol --extra plot
       - name: Check Python M0 and P10 authoring
         run: |
-          uv run --project packages/python --locked --offline --extra sbol python -m unittest discover -s packages/python/tests_native_authoring -v
+          uv run --project packages/python --locked --offline --extra sbol --extra plot python -m unittest discover -s packages/python/tests_native_authoring -v
           uv run --project packages/python --locked --offline ruff check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py
           uv run --project packages/python --locked --offline ruff format --check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py
       - name: Test candidate P01 catalog and report failure detection

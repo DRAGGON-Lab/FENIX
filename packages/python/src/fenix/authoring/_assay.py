@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from threading import Lock
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from .. import oscillators, results
 from ..bioir import ExperimentDocument
@@ -15,6 +16,9 @@ from ..fir import FIRDocument
 from ._commit import commit_design, commit_experiment
 from ._definitions import Observation, Sample
 from ._oscillator import OscillatorSample
+
+if TYPE_CHECKING:
+    from ..analysis import ExperimentAnalysis
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -91,6 +95,20 @@ class RunResult:
         )
         object.__setattr__(self, "firs", MappingProxyType(dict(self.firs)))
         object.__setattr__(self, "records", MappingProxyType(dict(self.records)))
+
+    def analyze(self, sample_id: str | None = None) -> ExperimentAnalysis:
+        """Inspect an Experiment from the published assay snapshot."""
+        from ..analysis import ExperimentAnalysis
+
+        if sample_id is None:
+            if len(self.records) != 1:
+                raise ValueError(
+                    "provide a sample ID when the run has multiple records"
+                )
+            sample_id = next(iter(self.records))
+        if sample_id not in self.records:
+            raise ValueError(f"unknown sample {sample_id!r}")
+        return ExperimentAnalysis.from_record(self.records[sample_id])
 
 
 class AssayRunError(RuntimeError):
