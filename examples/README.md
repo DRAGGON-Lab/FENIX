@@ -105,3 +105,37 @@ declare a strain with `fenix.authoring` and reuse it across independent assays.
 The [Python circuit notebooks](notebooks/README.md) include rendered diagrams,
 trajectories and equilibrium analyses for the two accepted P10 ODE templates,
 a reference toggle ODE, a reference nonlinear SSA and a reference delay model.
+
+## Export the single-cell repressilator to MicroSimulator
+
+The [exporter](export_repressilator.py) converts a committed P10 single-cell
+Design and its exact Experiment to a self-contained MicroSimulator Run JSON.
+The [handoff notebook](notebooks/repressilator_microsimulator.ipynb) builds and
+draws the regulatory network with FENIX, compares two assay conditions, and
+exports both Runs.
+The following pair matches the [single-cell circuit notebook](notebooks/single_cell_circuits.ipynb).
+From the FENIX root, with the locked Python environment installed, run:
+
+```sh
+uv run --project packages/python --locked --offline python examples/export_repressilator.py \
+  spec/oscillators/examples/single-cell/design.json \
+  spec/oscillators/examples/single-cell/experiment.json \
+  --output repressilator.run.json
+```
+
+The output path must be new. Open the JSON in the MicroSimulator desktop app,
+or use its CLI from the MicroSimulator environment:
+
+```sh
+microsimulator validate /path/to/repressilator.run.json
+microsimulator run --definition /path/to/repressilator.run.json
+```
+
+The Run advances one stationary cell on CPU for 40,000 seconds at 1/64-second
+steps and writes `repressilator.checkpoint.json` alongside the Run. Override the
+checkpoint path with the MicroSimulator CLI's `--output` flag. The optional
+`spec.model.spec.extensions.FENIX_p10_export` metadata maps FIR states to the
+source species names and observable IDs to FIR states. Multiply a reported
+species concentration by `conversion_volume_um3` to recover FENIX counts.
+See the [CPU verification report](../docs/verification/p10-microsimulator-export.md)
+for the independent trace comparison and reproduction commands.

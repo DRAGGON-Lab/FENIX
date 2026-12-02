@@ -284,6 +284,13 @@ package version changes follow. The PI retains manual merge authority under
 the deferred branch-protection policy. Merge, issue closure, #30 alpha acceptance
 and final EP-04 acceptance remain separate; historical receipts are preserved.
 
+## Fixed-volume P10 MicroSimulator export — 2026-12-01
+
+The PI approved the [MicroSimulator export ADR](../spec/execution/proposals/ADR-MicroSimulator-Repressilator-Export.md)
+in the implementation conversation. The decision covers the fixed-volume
+single-cell conversion and its CPU Euler acceptance criteria against the
+accepted P09 reference. The P10 native FENIX solver criteria remain in force.
+
 ## Repressilator nonlinear-reference acceptance — 2026-11-26
 
 The human PI selected “Accept bounded nonlinear references” for

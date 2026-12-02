@@ -18,6 +18,19 @@
   and signal balance in a native three-strain repressilator. Its authoring cells
   bind one NOT gate per strain and explicitly connect signal pools to the medium.
   It also explores a reference well-mixed delay oscillator.
+- [Repressilator in FENIX and MicroSimulator](repressilator_microsimulator.ipynb)
+  builds the DNA, RNA and protein components with `fenix.authoring`, draws the
+  regulatory network with `GeneticNetwork.draw()`, and plots the measurements
+  from two FENIX assays. It saves the full results and standalone MicroSimulator
+  Runs under `artifacts/repressilator-microsimulator/`. Its separate
+  **Watch one cell grow into a colony** demo opens paused on the XY plane.
+  Press **Play** to start, then close the window or run **Close viewer**.
+  Set `viewer_backend` to `"browser"` for the localhost viewer or
+  `"desktop"` for the MicroSimulator app. Browser mode uses the notebook
+  environment or the sibling checkout’s installed Python engine. Desktop mode
+  looks for an executable in that checkout or the Applications folders.
+  Set `MICROSIMULATOR_APP` to override the app path. In the app, use
+  **Open a document** and select the Run path printed by the notebook.
 
 The figures and numerical checks are saved in the notebooks. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
@@ -26,7 +39,7 @@ and pins the external Python dependencies.
 
 ## Open or run
 
-To rerun the single-cell circuit notebook, install Graphviz and confirm that
+To rerun either single-cell repressilator notebook, install Graphviz and confirm that
 `dot -V` runs in the environment that launches Jupyter. Use `brew install graphviz`
 on macOS or `sudo apt install graphviz` on Debian and Ubuntu. See the
 [Graphviz installation instructions](https://graphviz.org/download/) for other platforms.
