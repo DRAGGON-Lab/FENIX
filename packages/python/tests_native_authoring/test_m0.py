@@ -9,7 +9,17 @@ from threading import Event
 from unittest.mock import patch
 
 from fenix import results
-from fenix.authoring import AssayRunError, PortRef, commit_design, commit_experiment
+from fenix.authoring import (
+    AssayRunError,
+    GeneticNetworkBuilder,
+    Molecule,
+    MoleculeType,
+    PortRef,
+    Protein,
+    Transcript,
+    commit_design,
+    commit_experiment,
+)
 from fenix.bioir import (
     BioIRValidationError,
     ExperimentDocument,
@@ -40,6 +50,127 @@ def change_component(sample, **changes):
 
 
 class TestM0Authoring(unittest.TestCase):
+    def test_builder_snapshots_and_registration(self):
+        builder = GeneticNetworkBuilder("reporter")
+        assay = build_assay("DOP853")
+        original = assay.samples[0].strain.genetic_network.components[0]
+        production, decay = original.functions
+        reporter = Protein(
+            "GFP", functions=[production], initial_count=original.initial_count
+        )
+        self.assertIs(builder.add(reporter), reporter)
+        before = builder.build()
+        with self.assertRaisesRegex(ValueError, "duplicate component ID"):
+            builder.add(Transcript("GFP"))
+        for unregistered in (Protein("GFP"), Protein("missing")):
+            with self.assertRaisesRegex(ValueError, "not registered"):
+                builder.add_function(unregistered, decay)
+        builder.add_function(reporter, decay)
+        transcript = builder.add(Transcript("transcript"))
+        after = builder.build()
+        self.assertEqual(
+            [component.id for component in after.components], ["GFP", "transcript"]
+        )
+        self.assertEqual(before.components, (reporter,))
+        self.assertEqual(after.components[0].functions, (production, decay))
+        self.assertEqual(after.components[0].initial_count, original.initial_count)
+        self.assertEqual(transcript.amount, PortRef(None, "transcript", "amount"))
+        with self.assertRaises(FrozenInstanceError):
+            reporter.id = "changed"
+
+    def test_typed_component_bindings_preserve_m0_artifacts(self):
+        for method in ("DOP853", "Radau"):
+            original = build_assay(method)
+            original_rows = original.run()
+            sample = original.samples[0]
+            component = sample.strain.genetic_network.components[0]
+            production, decay = component.functions
+            for implicit in (True, False):
+                with self.subTest(method=method, implicit=implicit):
+                    builder = GeneticNetworkBuilder("reporter")
+                    gfp = builder.add(
+                        Molecule(
+                            component.id,
+                            type=MoleculeType.PROTEIN,
+                            initial_count=component.initial_count,
+                        )
+                        if implicit
+                        else Protein(
+                            component.id, initial_count=component.initial_count
+                        )
+                    )
+                    builder.add_function(
+                        gfp,
+                        replace(production, outputs=() if implicit else (gfp.amount,)),
+                    )
+                    builder.add_function(
+                        gfp,
+                        replace(
+                            decay,
+                            inputs=() if implicit else (sample.strain.port(gfp.id),),
+                        ),
+                    )
+                    strain = replace(sample.strain, genetic_network=builder.build())
+                    authored = replace(
+                        original,
+                        samples=[replace(sample, strain=strain)],
+                        observations=[
+                            replace(original.observations[0], target=gfp.amount)
+                        ],
+                    )
+                    self.assertEqual(authored.run(), original_rows)
+                    current = authored.last_run.experiments[sample.id]
+                    accepted = original.last_run.experiments[sample.id]
+                    self.assertEqual(
+                        current.source_design.canonical_content_bytes(),
+                        accepted.source_design.canonical_content_bytes(),
+                    )
+                    self.assertEqual(
+                        current.canonical_content_bytes(),
+                        accepted.canonical_content_bytes(),
+                    )
+                    self.assertEqual(
+                        authored.last_run.firs[sample.id].digest,
+                        original.last_run.firs[sample.id].digest,
+                    )
+
+    def test_typed_m0_rejects_invalid_function_and_observation_refs(self):
+        assay = build_assay("DOP853")
+        sample = assay.samples[0]
+        production, decay = sample.strain.genetic_network.components[0].functions
+        gfp = Protein("GFP")
+        network = sample.strain.genetic_network
+
+        def with_functions(*functions):
+            return replace(
+                sample,
+                strain=replace(
+                    sample.strain,
+                    genetic_network=replace(
+                        network, components=[replace(gfp, functions=functions)]
+                    ),
+                ),
+            )
+
+        for invalid, message in (
+            (gfp.density, "unresolved M0 amount"),
+            (PortRef(None, "missing", "amount"), "must target"),
+            (PortRef(None, "GFP", "missing"), "unresolved M0 amount"),
+            (PortRef("elsewhere", "GFP", "amount"), "owner.*conflicts"),
+        ):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, message):
+                    commit_design(
+                        with_functions(replace(production, outputs=[invalid]), decay)
+                    )
+                valid = with_functions(production, decay)
+                with self.assertRaisesRegex(ValueError, message):
+                    commit_experiment(
+                        valid,
+                        design=commit_design(valid),
+                        observations=[replace(assay.observations[0], target=invalid)],
+                    )
+
     def test_native_sources_fir_and_numerics(self):
         references = {
             case["id"]: case for case in make_references("0" * 40)["scenarios"]

@@ -12,12 +12,28 @@ from ..oscillators._binding import GATE_RATES
 from ._definitions import (
     Function,
     MolecularComponent,
+    Molecule,
+    MoleculeType,
     Observation,
     PortRef,
+    Protein,
     Strain,
+    Transcript,
+    _amount_ref,
+    _component_owner,
     _require_fixed_strain,
+    _scope_ref,
 )
-from ._equations import HillRepressed, LinearWithDecay, Symbol
+from ._equations import (
+    Binding,
+    Decay,
+    HillRepressed,
+    HillTranscription,
+    LinearWithDecay,
+    Params,
+    Symbol,
+    Translation,
+)
 
 OscillatorProfile = Literal[
     "repressilator.single_cell.v1", "repressilator.three_strain.v1"
@@ -148,6 +164,7 @@ class OscillatorSample:
     losses: Sequence[SignalLoss] = ()
     transport: Sequence[SignalTransport] = ()
     _component_owned: bool = False
+    _first_transcript: str | None = None
 
     def __post_init__(self) -> None:
         for name in (
@@ -170,6 +187,7 @@ class OscillatorSample:
         design_id: str,
         design_revision: int,
         experiment_revision: int = 1,
+        first_transcript: str | None = None,
     ) -> OscillatorSample:
         """Author a single-cell P10 sample with functions on the components."""
         return cls(
@@ -185,6 +203,7 @@ class OscillatorSample:
                 parameters=(), initial_counts=initial_counts
             ),
             _component_owned=True,
+            _first_transcript=first_transcript,
         )
 
 
@@ -194,7 +213,8 @@ _HILL = (
     + Symbol("induced") / (1 + (_INPUT / Symbol("threshold")) ** Symbol("hill_n"))
     - _DECAY * _OUTPUT
 )
-_LINEAR = Symbol("rate") * _INPUT - _DECAY * _OUTPUT
+_TRANSLATION = Symbol("rate") * _INPUT
+_LINEAR = _TRANSLATION - _DECAY * _OUTPUT
 
 _HILL_BINDINGS = (
     ("basal", "basal", "molecule/s", "per_representative_cell"),
@@ -214,17 +234,103 @@ class _Projection:
     parameters: Sequence[OscillatorParameter]
     gates: Sequence[NotGate]
     values: Sequence[ParameterValue]
+    roles: dict[str, str] | None = None
+
+
+def _bound_port(
+    name: str,
+    binding: Binding | None,
+    *,
+    owner: str,
+    ports: dict[PortRef, str],
+    kind: str,
+    context: str,
+) -> PortRef:
+    if not isinstance(binding, PortRef):
+        raise ValueError(f"{context}: {name!r} requires a PortRef")
+    ref = _scope_ref(binding, owner, context)
+    if ref not in ports:
+        raise ValueError(f"{context}: unresolved {name!r} port {ref!r}")
+    if ports[ref] != kind:
+        raise ValueError(f"{context}: {name!r} must bind a {kind} port")
+    return ref
+
+
+def _infer_roles(
+    strain: Strain,
+    components: Sequence[MolecularComponent],
+    functions: dict[str, Function],
+    ports: dict[PortRef, str],
+    first_transcript: str | None,
+) -> dict[str, str]:
+    transcripts = {
+        row.id
+        for row in components
+        if isinstance(row, Transcript)
+        or (isinstance(row, Molecule) and row.type is MoleculeType.RNA)
+    }
+    proteins = {
+        row.id
+        for row in components
+        if isinstance(row, Protein)
+        or (isinstance(row, Molecule) and row.type is MoleculeType.PROTEIN)
+    }
+    if len(components) != 6 or len(transcripts) != 3 or len(proteins) != 3:
+        raise ValueError(
+            "P10 single-cell role inference requires three transcripts and three proteins"
+        )
+    first = min(transcripts) if first_transcript is None else first_transcript
+    if first not in transcripts:
+        raise ValueError(
+            f"first_transcript {first!r} is not a transcript in the network"
+        )
+
+    def input_component(id: str, kind: str) -> str:
+        function = functions[id]
+        binding = function.params.bindings.get("input") if function.params else None
+        return _bound_port(
+            "input",
+            binding,
+            owner=strain.id,
+            ports=ports,
+            kind=kind,
+            context=f"component {id!r}, function {function.id!r}",
+        ).component_id
+
+    translated = {input_component(id, "molecular_count"): id for id in proteins}
+    if translated.keys() != transcripts:
+        raise ValueError(
+            "P10 single-cell requires one protein translated from each transcript"
+        )
+    repressed = {input_component(id, "density_out"): id for id in transcripts}
+    if repressed.keys() != proteins:
+        raise ValueError(
+            "P10 single-cell requires each protein to repress one transcript"
+        )
+
+    roles = {}
+    transcript = first
+    for index in (1, 2, 3):
+        protein = translated[transcript]
+        roles[transcript] = f"m{index}"
+        roles[protein] = f"p{index}"
+        transcript = repressed[protein]
+    if len(roles) != 6 or transcript != first:
+        raise ValueError(
+            "P10 single-cell repression edges must form one three-gene ring"
+        )
+    return roles
 
 
 def _project_function(
     component: MolecularComponent,
     function: Function,
-    ports: dict[PortRef, tuple[str | None, str]],
+    owner: str,
+    ports: dict[PortRef, str],
+    roles: dict[str, str],
 ) -> tuple[PortRef, PortRef, list[OscillatorParameter], list[ParameterValue]]:
     context = f"component {component.id!r}, function {function.id!r}"
-    role = component.role
-    if role is None or role not in ("m1", "m2", "m3", "p1", "p2", "p3"):
-        raise ValueError(f"{context}: expected a P10 transcript or protein role")
+    role = roles[component.id]
     index = role[1]
     equation = function.equation
     required: Sequence[tuple[str, str, str, str]]
@@ -243,28 +349,42 @@ def _project_function(
     if function.params is None:
         raise ValueError(f"{context}: expected equation bindings")
     bindings = function.params.bindings
-    expected = {"input", "output", *(row[0] for row in required)}
-    if bindings.keys() != expected:
-        missing = sorted(expected - bindings.keys())
-        extra = sorted(bindings.keys() - expected)
+    expected = {"input", *(row[0] for row in required)}
+    provided = bindings.keys() - {"output"}
+    if provided != expected:
+        missing = sorted(expected - provided)
+        extra = sorted(provided - expected)
         raise ValueError(
             f"{context}: missing bindings {missing}, extra bindings {extra}"
         )
 
-    def bound_port(name: str, role: str, kind: str) -> PortRef:
-        ref = bindings[name]
-        if not isinstance(ref, PortRef):
-            raise ValueError(f"{context}: {name!r} requires a PortRef")
-        if ref not in ports:
-            raise ValueError(f"{context}: unresolved {name!r} port {ref!r}")
-        if ports[ref] != (role, kind) or (
-            name == "output" and ref.component_id != component.id
-        ):
-            raise ValueError(f"{context}: {name!r} must bind the {kind} port of {role}")
-        return ref
-
-    input_ref = bound_port("input", input_role, input_kind)
-    output_ref = bound_port("output", role, "molecular_count")
+    input_ref = _bound_port(
+        "input",
+        bindings["input"],
+        owner=owner,
+        ports=ports,
+        kind=input_kind,
+        context=context,
+    )
+    if roles[input_ref.component_id] != input_role:
+        raise ValueError(
+            f"{context}: 'input' must bind the {input_kind} port of {input_role}"
+        )
+    output = (
+        bindings["output"] if "output" in bindings else _amount_ref(component, context)
+    )
+    output_ref = _bound_port(
+        "output",
+        output,
+        owner=owner,
+        ports=ports,
+        kind="molecular_count",
+        context=context,
+    )
+    if output_ref.component_id != component.id:
+        raise ValueError(
+            f"{context}: 'output' must bind the molecular_count port of {role}"
+        )
     declarations = []
     values = []
     for name, field, unit, basis in required:
@@ -278,6 +398,142 @@ def _project_function(
         )
         values.append(ParameterValue(id, value=binding[0], unit=unit))
     return input_ref, output_ref, declarations, values
+
+
+def _expression_components(strain: Strain) -> list[MolecularComponent]:
+    components = []
+    ids = set()
+    for molecule in strain.genetic_network.molecules:
+        if molecule.id in ids:
+            raise ValueError(f"duplicate molecule ID {molecule.id!r}")
+        ids.add(molecule.id)
+        if isinstance(molecule, Molecule):
+            if molecule.type is MoleculeType.DNA:
+                if molecule.initial_count is not None:
+                    raise ValueError(
+                        f"P10 DNA molecule {molecule.id!r} cannot have an initial count"
+                    )
+                continue
+            if molecule.type not in (MoleculeType.RNA, MoleculeType.PROTEIN):
+                raise ValueError(
+                    f"P10 single-cell does not support {molecule.type} molecule {molecule.id!r}"
+                )
+        components.append(molecule)
+    return components
+
+
+def _owned_expression_functions(
+    strain: Strain, ports: dict[PortRef, str]
+) -> dict[str, Function]:
+    """Project DNA transcription, RNA translation and decay into P10 gates."""
+    transcription: dict[str, Function] = {}
+    translation: dict[str, Function] = {}
+    decay: dict[str, Binding] = {}
+    function_ids: set[str] = set()
+    expected_laws: dict[MoleculeType, set[type]] = {
+        MoleculeType.DNA: {HillTranscription},
+        MoleculeType.RNA: {Translation, Decay},
+        MoleculeType.PROTEIN: {Decay},
+    }
+    state_types = {
+        molecule.id: molecule.type
+        for molecule in strain.genetic_network.molecules
+        if isinstance(molecule, Molecule) and molecule.type is not MoleculeType.DNA
+    }
+    for molecule in strain.genetic_network.molecules:
+        if not isinstance(molecule, Molecule):
+            raise ValueError(
+                "DNA-owned transcription requires typed Molecule declarations"
+            )
+        laws = set()
+        for function in molecule.functions:
+            context = f"molecule {molecule.id!r}, function {function.id!r}"
+            if function.id in function_ids:
+                raise ValueError(f"{context}: duplicate function ID")
+            function_ids.add(function.id)
+            equation = function.equation
+            law = Translation if equation == _TRANSLATION else type(equation)
+            if law in laws:
+                raise ValueError(f"{context}: duplicate {law.__name__} equation")
+            laws.add(law)
+            if function.params is None:
+                raise ValueError(f"{context}: expected equation bindings")
+            bindings = function.params.bindings
+
+            if molecule.type is MoleculeType.DNA and law is HillTranscription:
+                target = _bound_port(
+                    "output",
+                    bindings.get("output"),
+                    owner=strain.id,
+                    ports=ports,
+                    kind="molecular_count",
+                    context=context,
+                )
+                if state_types[target.component_id] is not MoleculeType.RNA:
+                    raise ValueError(f"{context}: transcription output must be RNA")
+                if target.component_id in transcription:
+                    raise ValueError(
+                        f"{context}: duplicate transcription output {target.component_id!r}"
+                    )
+                transcription[target.component_id] = function
+            elif molecule.type is MoleculeType.RNA and law is Translation:
+                source = _bound_port(
+                    "input",
+                    bindings.get("input"),
+                    owner=strain.id,
+                    ports=ports,
+                    kind="molecular_count",
+                    context=context,
+                )
+                target = _bound_port(
+                    "output",
+                    bindings.get("output"),
+                    owner=strain.id,
+                    ports=ports,
+                    kind="molecular_count",
+                    context=context,
+                )
+                if source.component_id != molecule.id:
+                    raise ValueError(
+                        f"{context}: translation input must be the owning RNA"
+                    )
+                if state_types[target.component_id] is not MoleculeType.PROTEIN:
+                    raise ValueError(f"{context}: translation output must be protein")
+                if target.component_id in translation:
+                    raise ValueError(
+                        f"{context}: duplicate translation output {target.component_id!r}"
+                    )
+                translation[target.component_id] = function
+            elif molecule.type is not MoleculeType.DNA and law is Decay:
+                if bindings.keys() != {"decay"}:
+                    raise ValueError(f"{context}: expected only the 'decay' parameter")
+                decay[molecule.id] = bindings["decay"]
+            else:
+                raise ValueError(
+                    f"{context}: {law.__name__} is not supported on {molecule.type}"
+                )
+
+        expected = expected_laws[molecule.type]
+        if laws != expected:
+            names = ", ".join(sorted(law.__name__ for law in expected))
+            raise ValueError(f"molecule {molecule.id!r}: expected {names}")
+
+    functions = {}
+    for id, type_ in state_types.items():
+        producers = transcription if type_ is MoleculeType.RNA else translation
+        equation = HillRepressed() if type_ is MoleculeType.RNA else LinearWithDecay()
+        producer = producers.get(id)
+        if producer is None or producer.params is None:
+            raise ValueError(f"molecule {id!r}: missing production function")
+        bindings = producer.params.bindings
+        if "decay" in bindings:
+            raise ValueError(
+                f"function {producer.id!r}: decay belongs to its own function"
+            )
+        functions[id] = Function(
+            producer.id, equation=equation, params=Params(**bindings, decay=decay[id])
+        )
+    return functions
 
 
 def _project(sample: OscillatorSample) -> _Projection:
@@ -295,40 +551,81 @@ def _project(sample: OscillatorSample) -> _Projection:
             "component-owned P10 requires one strain with equation bindings"
         )
     (strain,) = sample.strains
-    components = strain.genetic_network.components
+    components = _expression_components(strain)
     ports = {
-        strain.port(component.id, port.id): (component.role, port.kind)
+        strain.port(component.id, port.id): port.kind
         for component in components
         for port in component.ports
     }
+    if any(
+        isinstance(molecule, Molecule)
+        and molecule.type is MoleculeType.DNA
+        and molecule.functions
+        for molecule in strain.genetic_network.molecules
+    ):
+        functions_by_component = _owned_expression_functions(strain, ports)
+    else:
+        functions_by_component = {}
+        function_ids = set()
+        for component in components:
+            if len(component.functions) != 1:
+                raise ValueError(
+                    f"component {component.id!r}: expected one function, "
+                    f"got {[function.id for function in component.functions]!r}"
+                )
+            (function,) = component.functions
+            if function.id in function_ids:
+                raise ValueError(
+                    f"component {component.id!r}, function {function.id!r}: "
+                    "duplicate function ID"
+                )
+            function_ids.add(function.id)
+            functions_by_component[component.id] = function
+
+    explicit = {
+        component.id: component.role
+        for component in components
+        if component.role is not None
+    }
+    if strain.role is not None or explicit:
+        if strain.role is None or len(explicit) != len(components):
+            raise ValueError(
+                "P10 single-cell does not support partial role assignments"
+            )
+        if len(explicit) != 6 or set(explicit.values()) != {
+            "m1",
+            "m2",
+            "m3",
+            "p1",
+            "p2",
+            "p3",
+        }:
+            raise ValueError(
+                "component-owned P10 requires all six transcript and protein roles"
+            )
+        if (
+            sample._first_transcript is not None
+            and explicit.get(sample._first_transcript) != "m1"
+        ):
+            raise ValueError("first_transcript must match the explicit m1 role")
+        roles = explicit
+    else:
+        roles = _infer_roles(
+            strain, components, functions_by_component, ports, sample._first_transcript
+        )
+
     parameters = []
     values = []
     functions = {}
-    ids = set()
     for component in components:
-        if len(component.functions) != 1:
-            raise ValueError(
-                f"component {component.id!r}: expected one function, "
-                f"got {[function.id for function in component.functions]!r}"
-            )
-        (function,) = component.functions
-        if function.id in ids or component.role in functions:
-            raise ValueError(
-                f"component {component.id!r}, function {function.id!r}: "
-                "duplicate function ID or component role"
-            )
-        ids.add(function.id)
+        function = functions_by_component[component.id]
         input_ref, output, declared, assigned = _project_function(
-            component, function, ports
+            component, function, strain.id, ports, roles
         )
-        functions[component.role] = (function.id, input_ref, output)
+        functions[roles[component.id]] = (function.id, input_ref, output)
         parameters.extend(declared)
         values.extend(assigned)
 
-    if functions.keys() != {"m1", "m2", "m3", "p1", "p2", "p3"}:
-        raise ValueError(
-            "component-owned P10 requires all six transcript and protein roles"
-        )
     gates = []
     for index in (1, 2, 3):
         id, sensor, transcript = functions[f"m{index}"]
@@ -355,13 +652,22 @@ def _project(sample: OscillatorSample) -> _Projection:
             *sorted(values, key=lambda value: value.parameter),
             *sample.conditions.parameters,
         ],
+        roles,
     )
 
 
 def _endpoint(ref: PortRef) -> dict[str, str]:
-    if type(ref) is not PortRef:
+    if type(ref) is not PortRef or ref.owner_id is None:
         raise TypeError("expected an owner-scoped PortRef")
     return {"owner": ref.owner_id, "species": ref.component_id, "port": ref.port_id}
+
+
+def _scenario_endpoint(sample: OscillatorSample, ref: PortRef) -> dict[str, str]:
+    if sample.profile == "repressilator.single_cell.v1" and len(sample.strains) == 1:
+        if type(ref) is not PortRef:
+            raise TypeError("expected a PortRef")
+        ref = _scope_ref(ref, sample.strains[0].id, "P10 single-cell")
+    return _endpoint(ref)
 
 
 def _quantity(quantity: Quantity) -> dict[str, int | float | str]:
@@ -376,20 +682,22 @@ def _owner(
     volume: Quantity,
     components: Sequence[MolecularComponent],
     *,
-    component_owned: bool = False,
+    roles: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     species = []
     for component in components:
-        if component.compartment != id:
-            raise ValueError(f"{component.id!r} must be in its declared owner {id!r}")
-        if component.functions and not component_owned:
+        if roles is not None and component.id not in roles:
+            # DNA-owned functions project onto the RNA states.
+            continue
+        _component_owner(component, id)
+        if component.functions and roles is None:
             raise ValueError(
                 "P10 functions must be declared as gates, synthesis, losses or transport"
             )
         species.append(
             {
                 "id": component.id,
-                "role": component.role,
+                "role": component.role if roles is None else roles[component.id],
                 "ports": [asdict(port) for port in component.ports],
             }
         )
@@ -409,10 +717,12 @@ def _commit_design(
         owners.append(
             _owner(
                 strain.id,
-                strain.role,
+                "cell"
+                if projection.roles is not None and strain.role is None
+                else strain.role,
                 strain.chassis.cell_volume,
                 strain.genetic_network.components,
-                component_owned=sample._component_owned,
+                roles=projection.roles,
             )
         )
     if sample.medium is not None:
@@ -513,11 +823,17 @@ def commit_experiment(
             ],
             "parameters": [asdict(parameter) for parameter in projection.values],
             "initial_counts": [
-                {"target": _endpoint(count.target), **_quantity(count.quantity)}
+                {
+                    "target": _scenario_endpoint(sample, count.target),
+                    **_quantity(count.quantity),
+                }
                 for count in counts
             ],
             "observables": [
-                {"id": observation.id, "target": _endpoint(observation.target)}
+                {
+                    "id": observation.id,
+                    "target": _scenario_endpoint(sample, observation.target),
+                }
                 for observation in observations
             ],
             "interventions": [],

@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field, replace
+from enum import StrEnum
 from types import MappingProxyType
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
-from ._equations import HillRepressed, LinearWithDecay, Params, Symbol, _Expression
+from ._equations import (
+    Decay,
+    HillRepressed,
+    HillTranscription,
+    LinearWithDecay,
+    Params,
+    Symbol,
+    Translation,
+    _Expression,
+)
 from ._equations import PortRef as PortRef
 
 
@@ -47,7 +57,16 @@ class Function:
     model: ConstitutiveProduction | FirstOrderDecay | None = None
     inputs: Sequence[PortRef] = ()
     outputs: Sequence[PortRef] = ()
-    equation: HillRepressed | LinearWithDecay | Symbol | _Expression | None = None
+    equation: (
+        HillRepressed
+        | LinearWithDecay
+        | HillTranscription
+        | Translation
+        | Decay
+        | Symbol
+        | _Expression
+        | None
+    ) = None
     params: Params | None = None
 
     def __post_init__(self) -> None:
@@ -66,7 +85,7 @@ class Function:
 class MolecularComponent:
     id: str
     _: KW_ONLY
-    compartment: str
+    compartment: str | None
     ports: Sequence[PortSpec]
     functions: Sequence[Function] = ()
     initial_count: Quantity | None = None
@@ -77,14 +96,161 @@ class MolecularComponent:
         object.__setattr__(self, "functions", tuple(self.functions))
 
 
+_AMOUNT = PortSpec("amount", kind="molecular_count")
+_DENSITY = PortSpec("density", kind="density_out")
+
+
+class MoleculeType(StrEnum):
+    DNA = "DNA"
+    RNA = "RNA"
+    PROTEIN = "protein"
+    CHEMICAL = "chemical"
+    COMPLEX = "complex"
+
+
 @dataclass(frozen=True, slots=True)
-class GeneticNetwork:
-    id: str
-    _: KW_ONLY
-    components: Sequence[MolecularComponent] = ()
+class Molecule(MolecularComponent):
+    """A named molecule with an optional reference to an SBOL Component."""
+
+    type: MoleculeType = field(kw_only=True)
+    sbol_uri: str | None = field(kw_only=True, default=None)
+    compartment: str | None = field(init=False, default=None)
+    ports: Sequence[PortSpec] = field(init=False, default=())
+    role: str | None = field(init=False, default=None)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "components", tuple(self.components))
+        if not isinstance(self.type, MoleculeType):
+            raise TypeError("Molecule.type requires a MoleculeType")
+        if self.sbol_uri is not None and not isinstance(self.sbol_uri, str):
+            raise TypeError("Molecule.sbol_uri requires a string")
+        if self.type is MoleculeType.RNA:
+            object.__setattr__(self, "ports", (_AMOUNT,))
+        elif self.type is MoleculeType.PROTEIN:
+            object.__setattr__(self, "ports", (_AMOUNT, _DENSITY))
+        MolecularComponent.__post_init__(self)
+
+    @property
+    def amount(self) -> PortRef:
+        if _AMOUNT not in self.ports:
+            raise AttributeError(f"{self.type} molecule {self.id!r} has no amount port")
+        return PortRef(None, self.id, _AMOUNT.id)
+
+    @property
+    def density(self) -> PortRef:
+        if _DENSITY not in self.ports:
+            raise AttributeError(
+                f"{self.type} molecule {self.id!r} has no density port"
+            )
+        return PortRef(None, self.id, _DENSITY.id)
+
+
+@dataclass(frozen=True, slots=True)
+class Transcript(MolecularComponent):
+    compartment: str | None = field(init=False, default=None)
+    ports: Sequence[PortSpec] = field(init=False, default=(_AMOUNT,))
+    role: str | None = field(init=False, default=None)
+
+    @property
+    def amount(self) -> PortRef:
+        return PortRef(None, self.id, _AMOUNT.id)
+
+
+@dataclass(frozen=True, slots=True)
+class Protein(MolecularComponent):
+    compartment: str | None = field(init=False, default=None)
+    ports: Sequence[PortSpec] = field(init=False, default=(_AMOUNT, _DENSITY))
+    role: str | None = field(init=False, default=None)
+
+    @property
+    def amount(self) -> PortRef:
+        return PortRef(None, self.id, _AMOUNT.id)
+
+    @property
+    def density(self) -> PortRef:
+        return PortRef(None, self.id, _DENSITY.id)
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class GeneticNetwork:
+    id: str
+    components: Sequence[MolecularComponent]
+
+    def __init__(
+        self,
+        id: str,
+        *,
+        components: Sequence[MolecularComponent] | None = None,
+        molecules: Sequence[MolecularComponent] | None = None,
+    ) -> None:
+        if components is not None and molecules is not None:
+            raise TypeError("GeneticNetwork accepts either molecules or components")
+        members = molecules if molecules is not None else components
+        object.__setattr__(self, "id", id)
+        object.__setattr__(
+            self, "components", () if members is None else tuple(members)
+        )
+
+    @property
+    def molecules(self) -> Sequence[MolecularComponent]:
+        return self.components
+
+
+class GeneticNetworkBuilder:
+    """Register components before attaching functions that connect them."""
+
+    def __init__(self, id: str) -> None:
+        self.id = id
+        self._components: dict[str, tuple[MolecularComponent, list[Function]]] = {}
+
+    def add[Component: MolecularComponent](self, component: Component) -> Component:
+        if component.id in self._components:
+            raise ValueError(f"duplicate component ID {component.id!r}")
+        self._components[component.id] = (component, list(component.functions))
+        return component
+
+    def add_function(self, component: MolecularComponent, function: Function) -> None:
+        entry = self._components.get(component.id)
+        if entry is None or entry[0] is not component:
+            raise ValueError(f"component {component.id!r} is not registered")
+        entry[1].append(function)
+
+    def build(self) -> GeneticNetwork:
+        return GeneticNetwork(
+            self.id,
+            components=[
+                replace(component, functions=functions)
+                for component, functions in self._components.values()
+            ],
+        )
+
+
+def _component_owner(component: MolecularComponent, owner: str) -> str:
+    if component.compartment == owner or (
+        component.compartment is None
+        and isinstance(component, (Molecule, Transcript, Protein))
+    ):
+        return owner
+    raise ValueError(
+        f"component {component.id!r} must be in its declared owner {owner!r}"
+    )
+
+
+def _scope_ref(ref: PortRef, owner: str, context: str) -> PortRef:
+    if ref.owner_id is None:
+        return PortRef(owner, ref.component_id, ref.port_id)
+    if ref.owner_id != owner:
+        raise ValueError(
+            f"{context}: port owner {ref.owner_id!r} conflicts with containing "
+            f"owner {owner!r}"
+        )
+    return ref
+
+
+def _amount_ref(component: MolecularComponent, context: str) -> PortRef:
+    amounts = [port.id for port in component.ports if port.kind == "molecular_count"]
+    if len(amounts) != 1:
+        raise ValueError(f"{context}: expected exactly one molecular_count port")
+    return PortRef(None, component.id, amounts[0])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

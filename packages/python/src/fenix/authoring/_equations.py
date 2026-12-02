@@ -9,7 +9,9 @@ from types import MappingProxyType
 
 @dataclass(frozen=True, slots=True)
 class PortRef:
-    owner_id: str
+    """An explicit endpoint, or a network-local endpoint when owner_id is None."""
+
+    owner_id: str | None
     component_id: str
     port_id: str
 
@@ -110,3 +112,18 @@ class HillRepressed:
 @dataclass(frozen=True, slots=True)
 class LinearWithDecay:
     """rate * input - decay * output."""
+
+
+@dataclass(frozen=True, slots=True)
+class HillTranscription:
+    """Hill-repressed RNA production from a DNA template."""
+
+
+@dataclass(frozen=True, slots=True)
+class Translation:
+    """Linear protein production from a transcript amount."""
+
+
+@dataclass(frozen=True, slots=True)
+class Decay:
+    """First-order loss of the owning molecule."""
