@@ -28,7 +28,7 @@ and pins the external Python dependencies.
 
 ## Open or run
 
-To rerun the single-cell circuit notebook, install Graphviz and confirm that
+To rerun a circuit notebook, install Graphviz and confirm that
 `dot -V` runs in the environment that launches Jupyter. Use `brew install graphviz`
 on macOS or `sudo apt install graphviz` on Debian and Ubuntu. See the
 [Graphviz installation instructions](https://graphviz.org/download/) for other platforms.
