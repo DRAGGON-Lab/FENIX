@@ -6,10 +6,12 @@ import re
 from collections.abc import Mapping, Sequence
 from itertools import pairwise
 from os import PathLike
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from ._definitions import Molecule, MoleculeType
+from ._definitions import Molecule, MoleculeType, _is_absolute_sbol_uri
 from ._topology import _Endpoint, _Interaction, _molecule_type, _network_topology
 
 if TYPE_CHECKING:
@@ -23,6 +25,12 @@ except ModuleNotFoundError as exc:
         raise
     raise RuntimeError("SBOL3 export requires the fenix-bio[sbol] extra") from exc
 
+
+_FORMATS = {
+    "rdfxml": sbol3.RDF_XML,
+    "turtle": sbol3.TURTLE,
+    "ntriples": sbol3.SORTED_NTRIPLES,
+}
 
 _TYPES = {
     MoleculeType.DNA: sbol3.SBO_DNA,
@@ -73,8 +81,8 @@ def _id(prefix: str, *names: str) -> str:
 
 
 def _absolute_uri(value: str, *, namespace: bool) -> str:
-    if re.search(r'[\s<>{}"|\\^\x00-\x1f\x7f]', value):
-        raise ValueError(f"invalid SBOL URI {value!r}")
+    if not _is_absolute_sbol_uri(value):
+        raise ValueError(f"invalid absolute SBOL URI {value!r}")
     parts = urlsplit(value)
     web = parts.scheme in {"http", "https"} and parts.hostname is not None
     if namespace:
@@ -89,9 +97,7 @@ def _absolute_uri(value: str, *, namespace: bool) -> str:
         raise ValueError(
             "SBOL namespace requires an absolute HTTP(S) URI without a query or fragment"
         )
-    if web or (parts.scheme == "urn" and ":" in parts.path):
-        return value
-    raise ValueError(f"invalid absolute SBOL component reference {value!r}")
+    return value
 
 
 def _named(item: Any, display_id: str) -> Any:
@@ -102,10 +108,14 @@ def _named(item: Any, display_id: str) -> Any:
 
 
 def _component(
-    namespace: str, display_id: str, name: str, type_: str
+    namespace: str, display_id: str, name: str, type_: str, *, roles: Sequence[str] = ()
 ) -> sbol3.Component:
     return sbol3.Component(
-        f"{namespace}/{display_id}", type_, namespace=namespace, name=name
+        f"{namespace}/{display_id}",
+        type_,
+        namespace=namespace,
+        name=name,
+        roles=list(roles),
     )
 
 
@@ -118,7 +128,10 @@ def _export(
     types: Mapping[_Endpoint, MoleculeType],
     layouts: Mapping[str, Sequence[str]],
     path: str | PathLike[str] | None,
+    file_format: str,
 ) -> sbol3.Document:
+    if file_format not in _FORMATS:
+        raise ValueError(f"unsupported SBOL3 format {file_format!r}")
     namespace = _absolute_uri(namespace, namespace=True)
     doc = sbol3.Document()
     parents = {}
@@ -152,8 +165,13 @@ def _export(
             if kind is None:
                 raise ValueError(f"{owner}: no SBOL molecule type for {molecule.id!r}")
             molecule_types[endpoint] = kind
+            roles = molecule.sbol_roles if isinstance(molecule, Molecule) else ()
             ref = molecule.sbol_uri if isinstance(molecule, Molecule) else None
             if ref is not None:
+                if roles:
+                    raise ValueError(
+                        f"{owner}: SBOL roles require a local definition for {molecule.id!r}"
+                    )
                 instance = _absolute_uri(ref, namespace=False)
                 references[endpoint] = instance
             else:
@@ -162,6 +180,7 @@ def _export(
                     _id("molecule", owner, molecule.id),
                     molecule.id,
                     _TYPES[kind],
+                    roles=roles,
                 )
                 doc.add(instance)
                 definition_types[instance.identity] = _TYPES[kind]
@@ -248,8 +267,22 @@ def _export(
         )
         raise ValueError(f"SBOL3 validation failed: {messages}")
     if path is not None:
-        doc.write(str(path), sbol3.RDF_XML)
+        _write_atomic(Path(path), doc.write_string(_FORMATS[file_format]))
     return doc
+
+
+def _write_atomic(path: Path, payload: str) -> None:
+    temporary = None
+    try:
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False
+        ) as handle:
+            temporary = Path(handle.name)
+            handle.write(payload)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _genetic_document(
@@ -257,6 +290,7 @@ def _genetic_document(
     namespace: str,
     owner_id: str | None,
     path: str | PathLike[str] | None,
+    file_format: str,
 ) -> sbol3.Document:
     owner, interactions = _network_topology(network, owner_id)
     return _export(
@@ -267,11 +301,15 @@ def _genetic_document(
         types={},
         layouts={},
         path=path,
+        file_format=file_format,
     )
 
 
 def _genomic_document(
-    network: GenomicNetwork, namespace: str, path: str | PathLike[str] | None
+    network: GenomicNetwork,
+    namespace: str,
+    path: str | PathLike[str] | None,
+    file_format: str,
 ) -> sbol3.Document:
     members = network._members()
     interactions, types = network._interactions(members)
@@ -283,4 +321,5 @@ def _genomic_document(
         types=types,
         layouts=network.layouts,
         path=path,
+        file_format=file_format,
     )

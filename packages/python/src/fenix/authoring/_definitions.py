@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field, replace
 from enum import StrEnum
 from os import PathLike
 from types import MappingProxyType
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
 from ._equations import (
@@ -24,6 +26,21 @@ from ._equations import PortRef as PortRef
 
 if TYPE_CHECKING:
     import sbol3
+
+
+def _is_absolute_sbol_uri(value: str) -> bool:
+    if re.search(r'[\s<>{}"|\\^\x00-\x1f\x7f]|%(?![0-9a-fA-F]{2})', value):
+        return False
+    try:
+        parts = urlsplit(value)
+        # Accessing port detects malformed port declarations.
+        _ = parts.port
+    except ValueError:
+        return False
+    return bool(
+        (parts.scheme in {"http", "https"} and parts.hostname)
+        or (parts.scheme == "urn" and ":" in parts.path)
+    )
 
 
 def _freeze_metadata(value: object) -> object:
@@ -119,6 +136,7 @@ class Molecule(MolecularComponent):
 
     type: MoleculeType = field(kw_only=True)
     sbol_uri: str | None = field(kw_only=True, default=None)
+    sbol_roles: Sequence[str] = field(kw_only=True, default=())
     compartment: str | None = field(init=False, default=None)
     ports: Sequence[PortSpec] = field(init=False, default=())
     role: str | None = field(init=False, default=None)
@@ -128,6 +146,21 @@ class Molecule(MolecularComponent):
             raise TypeError("Molecule.type requires a MoleculeType")
         if self.sbol_uri is not None and not isinstance(self.sbol_uri, str):
             raise TypeError("Molecule.sbol_uri requires a string")
+        if isinstance(self.sbol_roles, (str, bytes)) or not isinstance(
+            self.sbol_roles, Sequence
+        ):
+            raise TypeError(
+                "Molecule.sbol_roles requires a sequence of absolute URI strings"
+            )
+        roles = tuple(self.sbol_roles)
+        for role in roles:
+            if not isinstance(role, str):
+                raise TypeError("Molecule.sbol_roles requires absolute URI strings")
+            if not _is_absolute_sbol_uri(role):
+                raise ValueError(f"invalid absolute SBOL role URI {role!r}")
+        if len(set(roles)) != len(roles):
+            raise ValueError("Molecule.sbol_roles contains duplicate URIs")
+        object.__setattr__(self, "sbol_roles", roles)
         if self.type is MoleculeType.RNA:
             object.__setattr__(self, "ports", (_AMOUNT,))
         elif self.type is MoleculeType.PROTEIN:
@@ -223,11 +256,12 @@ class GeneticNetwork:
         namespace: str,
         owner_id: str | None = None,
         path: str | PathLike[str] | None = None,
+        file_format: str = "rdfxml",
     ) -> sbol3.Document:
         """Return a validated SBOL3 document for this molecular network."""
         from ._sbol import _genetic_document
 
-        return _genetic_document(self, namespace, owner_id, path)
+        return _genetic_document(self, namespace, owner_id, path, file_format)
 
 
 @dataclass(frozen=True, slots=True)
