@@ -244,11 +244,14 @@ class GeneticNetwork:
         show_decay: bool = False,
         owner_id: str | None = None,
         path: str | PathLike[str] | None = None,
+        glyphs: bool = False,
     ) -> NetworkDiagram:
         """Render a Jupyter-displayable SVG using the local Graphviz dot."""
-        from ._diagram import _render
+        from ._diagram import _render, _to_dot
 
-        return _render(self.to_dot(show_decay=show_decay, owner_id=owner_id), path)
+        return _render(
+            _to_dot(self, show_decay=show_decay, owner_id=owner_id, glyphs=glyphs), path
+        )
 
     def to_sbol(
         self,

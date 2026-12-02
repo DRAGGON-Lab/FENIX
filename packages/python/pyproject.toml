@@ -23,7 +23,13 @@ sbol = ["sbol3>=1.2,<1.3"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-fenix = ["py.typed", "community/schemas/*.json", "oscillators/schemas/*.json"]
+fenix = [
+    "py.typed",
+    "community/schemas/*.json",
+    "oscillators/schemas/*.json",
+    "authoring/glyphs/*.svg",
+    "authoring/glyphs/README.md",
+]
 
 [tool.ruff]
 target-version = "py312"

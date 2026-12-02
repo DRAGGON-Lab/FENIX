@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Iterable, Mapping
+from html import escape
 from os import PathLike
 from pathlib import Path
 from typing import TYPE_CHECKING
+from xml.dom.minidom import parseString
 
 from ._definitions import MolecularComponent, MoleculeType, NetworkDiagram
+from ._glyphs import _glyph, _glyph_path, _glyph_uri
 from ._topology import _Endpoint, _Interaction, _molecule_type, _network_topology
 
 if TYPE_CHECKING:
@@ -37,10 +40,20 @@ def _quote_label(label: str) -> str:
     return '"' + escaped + '"'
 
 
-def _to_dot(network: GeneticNetwork, *, show_decay: bool, owner_id: str | None) -> str:
+def _to_dot(
+    network: GeneticNetwork,
+    *,
+    show_decay: bool,
+    owner_id: str | None,
+    glyphs: bool = False,
+) -> str:
     owner, interactions = _network_topology(network, owner_id)
     return _graph_dot(
-        {owner: network.molecules}, interactions, show_decay=show_decay, grouped=False
+        {owner: network.molecules},
+        interactions,
+        show_decay=show_decay,
+        grouped=False,
+        glyphs=glyphs,
     )
 
 
@@ -51,6 +64,7 @@ def _graph_dot(
     show_decay: bool,
     grouped: bool,
     types: Mapping[_Endpoint, MoleculeType] | None = None,
+    glyphs: bool = False,
 ) -> str:
     lines = [
         "digraph {",
@@ -71,7 +85,13 @@ def _graph_dot(
             type_ = type_ or _molecule_type(component)
             label = component.id if type_ is None else f"{component.id}\n{type_}"
             style = _NODE_STYLE[type_] if type_ else 'shape=box, fillcolor="#f1f5f9"'
-            lines.append(f"{indent}{node} [label={_quote_label(label)}, {style}];")
+            glyph = _glyph(component, type_) if glyphs else None
+            node_label = (
+                _quote_label(label)
+                if glyph is None
+                else _glyph_label(component.id, str(type_), glyph)
+            )
+            lines.append(f"{indent}{node} [label={node_label}, {style}];")
         if grouped:
             lines.append("  }")
 
@@ -93,6 +113,33 @@ def _graph_dot(
     return "\n".join([*lines, "}", ""])
 
 
+def _glyph_label(name: str, kind: str, glyph: str) -> str:
+    escaped_name = "<BR/>".join(escape(line) for line in name.splitlines()) or " "
+    image = escape(str(_glyph_path(glyph)))
+    return (
+        '<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0">'
+        '<TR><TD FIXEDSIZE="TRUE" WIDTH="36" HEIGHT="26">'
+        f'<IMG SRC="{image}" SCALE="TRUE"/></TD></TR>'
+        f"<TR><TD>{escaped_name}</TD></TR>"
+        f'<TR><TD><FONT POINT-SIZE="10">{kind}</FONT></TD></TR></TABLE>>'
+    )
+
+
+def _inline_glyphs(svg: str, expected_count: int) -> str:
+    document = parseString(svg)
+    images = document.getElementsByTagName("image")
+    if len(images) != expected_count:
+        raise RuntimeError(
+            "Graphviz could not render all SBOL glyphs. Check SVG image support in dot."
+        )
+    for image in images:
+        attribute = "xlink:href" if image.hasAttribute("xlink:href") else "href"
+        name = Path(image.getAttribute(attribute)).stem
+        image.setAttribute(attribute, _glyph_uri(name))
+        image.setAttribute("data-sbol-glyph", name)
+    return document.documentElement.toxml()
+
+
 def _render(dot: str, path: str | PathLike[str] | None) -> NetworkDiagram:
     try:
         result = subprocess.run(
@@ -109,7 +156,13 @@ def _render(dot: str, path: str | PathLike[str] | None) -> NetworkDiagram:
         ) from exc
     except subprocess.CalledProcessError as exc:
         raise RuntimeError(f"Graphviz dot failed: {exc.stderr.strip()}") from exc
-    diagram = NetworkDiagram(result.stdout)
+    expected_count = dot.count("<IMG SRC=")
+    svg = (
+        _inline_glyphs(result.stdout, expected_count)
+        if expected_count
+        else result.stdout
+    )
+    diagram = NetworkDiagram(svg)
     if path is not None:
         Path(path).write_bytes(diagram.svg.encode("utf-8"))
     return diagram

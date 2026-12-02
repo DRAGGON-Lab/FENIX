@@ -96,6 +96,14 @@ and cross-strain interactions in the overview. Pass
 IDs for a strain. The layout uses only its declared IDs. Both modes return
 self-contained notebook HTML. Pass `path="strains.html"` to save it.
 
+Pass `glyphs=True` to either `draw()` method to include embedded SBOL Visual
+3.0 glyphs. FENIX uses local assets and selects molecular glyphs by molecule
+type. It selects promoter, CDS and terminator glyphs from explicitly authored
+ontology roles. The expanded strain view draws declared DNA order along a
+backbone. Saved SVG and HTML carry the glyphs with them.
+[SBOL Visual specification](https://sbolstandard.org/visual-specification/version-3.0.0/)
+· [Packaged glyph attribution](src/fenix/authoring/glyphs/README.md)
+
 Install the `fenix-bio[sbol]` extra for SBOL3 export. For a checkout use
 `uv sync --project packages/python --locked --extra sbol`. Call
 `network.to_sbol(namespace="https://example.org/circuits", path="circuit.xml")`

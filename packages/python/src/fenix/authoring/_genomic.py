@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from ._definitions import MolecularComponent, MoleculeType, Sample, Strain
 from ._diagram import _graph_dot, _render
+from ._glyphs import _glyph_uri, _sequence_glyph
 from ._oscillator import OscillatorSample
 from ._topology import (
     _Endpoint,
@@ -135,6 +136,7 @@ class GenomicNetwork:
         self,
         *,
         show_internal: bool = False,
+        glyphs: bool = False,
         path: str | PathLike[str] | None = None,
     ) -> GenomicDiagram:
         """Draw the sample overview with selectable strain interaction graphs."""
@@ -160,6 +162,7 @@ class GenomicNetwork:
                     grouped=len(view_members) > 1,
                     show_decay=show_internal,
                     types=types,
+                    glyphs=glyphs,
                 ),
                 None,
             ).svg
@@ -199,8 +202,23 @@ class GenomicNetwork:
             dna = []
             for owner, order in self.layouts.items():
                 if order:
-                    items = "".join(f"<li>{escape(part)}</li>" for part in order)
-                    dna.append(f"<h4>{escape(owner)} DNA order</h4><ol>{items}</ol>")
+                    if glyphs:
+                        parts = {
+                            component.id: component for component in members[owner]
+                        }
+                        items = "".join(
+                            _layout_item(part, _sequence_glyph(parts[part]))
+                            for part in order
+                        )
+                        dna.append(
+                            f"<h4>{escape(owner)} DNA order</h4>"
+                            f'<ol class="genomic-layout">{items}</ol>'
+                        )
+                    else:
+                        items = "".join(f"<li>{escape(part)}</li>" for part in order)
+                        dna.append(
+                            f"<h4>{escape(owner)} DNA order</h4><ol>{items}</ol>"
+                        )
             svg = graph(members, "overview")
             overview += f'{"".join(dna)}<div class="genomic-graph">{svg}</div>'
 
@@ -215,6 +233,11 @@ class GenomicNetwork:
 #{id_} .genomic-strains {{display: flex; flex-wrap: wrap; gap: .7em; margin: .4em 0;}}
 #{id_} .genomic-strains label {{border-radius: 2em; background: #d9f2eb; color: #143c39;}}
 #{id_} .genomic-graph {{overflow: auto; margin: .5em 0;}}
+#{id_} .genomic-layout {{display: flex; list-style: none; overflow: auto; padding: 0;}}
+#{id_} .genomic-layout li {{position: relative; min-width: 5em; text-align: center; padding: 0 .5em;}}
+#{id_} .genomic-layout li::before {{content: ""; position: absolute; left: 0; right: 0;
+    top: 37px; border-top: 1px solid currentColor;}}
+#{id_} .genomic-layout img {{display: block; position: relative; margin: 0 auto .25em;}}
 {"".join(styles)}
 </style>
 {"".join(inputs)}
@@ -239,3 +262,11 @@ class GenomicNetwork:
         from ._sbol import _genomic_document
 
         return _genomic_document(self, namespace, path, file_format)
+
+
+def _layout_item(name: str, glyph: str | None) -> str:
+    glyph = glyph or "replacement-glyph"
+    return (
+        f'<li><img alt="" width="44" height="44" data-sbol-glyph="{glyph}" '
+        f'src="{_glyph_uri(glyph)}">{escape(name)}</li>'
+    )
