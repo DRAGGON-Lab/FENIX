@@ -18,6 +18,7 @@ from ._definitions import (
     Sample,
     Strain,
 )
+from ._equations import HillRepressed, LinearWithDecay, Params, Symbol
 from ._oscillator import (
     GateParameters,
     Medium,
@@ -43,6 +44,8 @@ __all__ = [
     "Function",
     "GateParameters",
     "GeneticNetwork",
+    "HillRepressed",
+    "LinearWithDecay",
     "Measurement",
     "Medium",
     "Metabolism",
@@ -55,6 +58,7 @@ __all__ = [
     "OscillatorParameter",
     "OscillatorSample",
     "ParameterValue",
+    "Params",
     "Population",
     "PortRef",
     "PortSpec",
@@ -65,6 +69,7 @@ __all__ = [
     "SignalTransport",
     "Simulation",
     "Strain",
+    "Symbol",
     "commit_design",
     "commit_experiment",
 ]
