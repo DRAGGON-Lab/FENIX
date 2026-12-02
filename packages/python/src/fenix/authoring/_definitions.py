@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field, replace
 from enum import StrEnum
+from os import PathLike
 from types import MappingProxyType
 
 from ..bioir import InitialCount, ParameterAssignment, Quantity
@@ -193,6 +194,34 @@ class GeneticNetwork:
     @property
     def molecules(self) -> Sequence[MolecularComponent]:
         return self.components
+
+    def to_dot(self, *, show_decay: bool = False, owner_id: str | None = None) -> str:
+        """Describe this authoring network in Graphviz DOT."""
+        from ._diagram import _to_dot
+
+        return _to_dot(self, show_decay=show_decay, owner_id=owner_id)
+
+    def draw(
+        self,
+        *,
+        show_decay: bool = False,
+        owner_id: str | None = None,
+        path: str | PathLike[str] | None = None,
+    ) -> NetworkDiagram:
+        """Render a Jupyter-displayable SVG using the local Graphviz dot."""
+        from ._diagram import _render
+
+        return _render(self.to_dot(show_decay=show_decay, owner_id=owner_id), path)
+
+
+@dataclass(frozen=True, slots=True)
+class NetworkDiagram:
+    """An SVG rendering of a genetic network."""
+
+    svg: str = field(repr=False)
+
+    def _repr_svg_(self) -> str:
+        return self.svg
 
 
 class GeneticNetworkBuilder:

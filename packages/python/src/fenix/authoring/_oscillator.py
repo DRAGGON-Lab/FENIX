@@ -25,13 +25,15 @@ from ._definitions import (
     _scope_ref,
 )
 from ._equations import (
+    _HILL,
+    _LINEAR,
+    _TRANSLATION,
     Binding,
     Decay,
     HillRepressed,
     HillTranscription,
     LinearWithDecay,
     Params,
-    Symbol,
     Translation,
 )
 
@@ -206,15 +208,6 @@ class OscillatorSample:
             _first_transcript=first_transcript,
         )
 
-
-_INPUT, _OUTPUT, _DECAY = (Symbol(name) for name in ("input", "output", "decay"))
-_HILL = (
-    Symbol("basal")
-    + Symbol("induced") / (1 + (_INPUT / Symbol("threshold")) ** Symbol("hill_n"))
-    - _DECAY * _OUTPUT
-)
-_TRANSLATION = Symbol("rate") * _INPUT
-_LINEAR = _TRANSLATION - _DECAY * _OUTPUT
 
 _HILL_BINDINGS = (
     ("basal", "basal", "molecule/s", "per_representative_cell"),

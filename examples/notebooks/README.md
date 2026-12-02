@@ -11,9 +11,9 @@
 
 - [Single-cell circuits](single_cell_circuits.ipynb) authors the native
   repressilator ODE by assembling DNA with transcription functions, RNA with
-  translation and decay functions, and proteins with decay functions. It
-  compares that run with four seeded reference SSA trajectories and follows a
-  reference toggle switch from both basins.
+  translation and decay functions, and proteins with decay functions. It draws
+  the assembled network with Graphviz, compares the ODE run with four seeded
+  reference SSA trajectories, and follows a reference toggle switch from both basins.
 - [Community oscillators](community_oscillators.ipynb) tracks expression, phase
   and signal balance in a native three-strain repressilator. Its authoring cells
   bind one NOT gate per strain and explicitly connect signal pools to the medium.
@@ -25,6 +25,11 @@ P09 equations. The lock resolves the repository's Python package by local path
 and pins the external Python dependencies.
 
 ## Open or run
+
+To rerun the single-cell circuit notebook, install Graphviz and confirm that
+`dot -V` runs in the environment that launches Jupyter. Use `brew install graphviz`
+on macOS or `sudo apt install graphviz` on Debian and Ubuntu. See the
+[Graphviz installation instructions](https://graphviz.org/download/) for other platforms.
 
 From the repository root, prepare the Python 3.12 environment with uv. This
 initial step can fetch dependencies.

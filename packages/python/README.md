@@ -78,6 +78,16 @@ To refer to a component before constructing it, use a local
 functions after registration. Each `build()` returns an immutable snapshot
 in registration order.
 
+Call `network.draw()` to render the authoring network as an inline SVG in
+Jupyter. The returned `NetworkDiagram` exposes the SVG string as `.svg`, and
+`network.draw(path="circuit.svg")` also writes it to disk. Install
+[Graphviz](https://graphviz.org/download/) and ensure its `dot` executable is on
+`PATH`. Use `network.to_dot()` to export the graph without Graphviz.
+
+Both methods accept `show_decay=True` to display decay arrows to ∅. Pass
+`owner_id="cellA"` for explicit owner references when the molecules lack a
+common declared compartment. Local port references resolve within the network.
+
 The earlier authoring form combines production and decay in one function
 on each expression state. Give each transcript a
 `HillRepressed()` equation with a protein's `.density` as its `input` and
