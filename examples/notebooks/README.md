@@ -9,17 +9,19 @@
 
 ## Circuit dynamics
 
-- [Single-cell circuits](single_cell_circuits.ipynb) authors the native
-  repressilator ODE by assembling DNA with transcription functions, RNA with
-  translation and decay functions, and proteins with decay functions. It draws
-  the assembled network with Graphviz, compares the ODE run with four seeded
-  reference SSA trajectories, and follows a reference toggle switch from both basins.
-- [Community oscillators](community_oscillators.ipynb) tracks expression, phase
-  and signal balance in a native three-strain repressilator. Its authoring cells
-  bind one NOT gate per strain and explicitly connect signal pools to the medium.
-  It also explores a reference well-mixed delay oscillator.
+- [Single-cell circuits](single_cell_circuits.ipynb) authors the repressilator
+  from DNA, RNA and protein functions. It draws the molecular and strain graphs,
+  runs the fixed-volume Experiment and exports validated SBOL3. Later sections
+  examine reference SSA trajectories and a toggle switch.
+- [Community oscillators](community_oscillators.ipynb) authors three strains,
+  one NOT gate per strain, a shared medium and signal transport. The strain
+  graphs follow those declarations. The fixed-population Experiment plots
+  intracellular counts per representative cell and medium totals separately.
+  The notebook exports validated SBOL3 before the phase and balance analyses.
 
-The figures and numerical checks are saved in the notebooks. Run from a FENIX
+The figures and numerical checks are saved in the notebooks. The SBOL3
+documents and committed FENIX sources are written under
+`artifacts/notebooks/single-cell/` and `artifacts/notebooks/three-strain/`. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
 P09 equations. The lock resolves the repository's Python package by local path
 and pins the external Python dependencies.
