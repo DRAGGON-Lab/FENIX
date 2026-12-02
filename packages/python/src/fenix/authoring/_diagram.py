@@ -137,7 +137,10 @@ def _inline_glyphs(svg: str, expected_count: int) -> str:
         name = Path(image.getAttribute(attribute)).stem
         image.setAttribute(attribute, _glyph_uri(name))
         image.setAttribute("data-sbol-glyph", name)
-    return document.documentElement.toxml()
+    root = document.documentElement
+    if root is None:
+        raise RuntimeError("Graphviz returned an empty SVG document")
+    return root.toxml()
 
 
 def _render(dot: str, path: str | PathLike[str] | None) -> NetworkDiagram:

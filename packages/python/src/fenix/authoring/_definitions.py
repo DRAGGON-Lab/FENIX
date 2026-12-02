@@ -249,9 +249,12 @@ class GeneticNetwork:
         """Render a Jupyter-displayable SVG using the local Graphviz dot."""
         from ._diagram import _render, _to_dot
 
-        return _render(
-            _to_dot(self, show_decay=show_decay, owner_id=owner_id, glyphs=glyphs), path
+        dot = (
+            _to_dot(self, show_decay=show_decay, owner_id=owner_id, glyphs=True)
+            if glyphs
+            else self.to_dot(show_decay=show_decay, owner_id=owner_id)
         )
+        return _render(dot, path)
 
     def to_sbol(
         self,
