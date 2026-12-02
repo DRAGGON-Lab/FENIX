@@ -88,6 +88,35 @@ Both methods accept `show_decay=True` to display decay arrows to ∅. Pass
 `owner_id="cellA"` for explicit owner references when the molecules lack a
 common declared compartment. Local port references resolve within the network.
 
+For a sample's strain overview, call
+`GenomicNetwork.from_sample(sample).draw()`. Select a strain to view its
+molecular graph. Call `draw(show_internal=True)` to see the molecular networks
+and cross-strain interactions in the overview. Pass
+`layouts={"cellA": ("gene1", "gene2", "gene3")}` to declare ordered DNA molecule
+IDs for a strain. The layout uses only its declared IDs. Both modes return
+self-contained notebook HTML. Pass `path="strains.html"` to save it.
+
+Install the `fenix-bio[sbol]` extra for SBOL3 export. For a checkout use
+`uv sync --project packages/python --locked --extra sbol`. Call
+`network.to_sbol(namespace="https://example.org/circuits", path="circuit.xml")`
+on a `GeneticNetwork` or a `GenomicNetwork`. The method validates the pySBOL3
+Document, returns it, and optionally writes RDF/XML. Use an HTTP(S) namespace
+that identifies your export. Molecule definitions and features use
+strain-scoped URIs. Supplied external SBOL component references travel as URIs.
+Inside the export namespace a reference must resolve in the document.
+Community interactions come from the sample's gate, synthesis, loss and
+transport declarations. Only explicitly ordered DNA pairs receive
+`precedes` constraints. The SBOL document describes topology. Keep the
+native Design, Experiment and FIR for resolved kinetics and initial counts.
+See the [SBOL 3.1 data model](https://sbolstandard.org/datamodel-specification/version-3.1.0/)
+and [pySBOL3 validation](https://pysbol3.readthedocs.io/en/latest/validation.html).
+
+Run the graph and SBOL readback tests with Graphviz on `PATH`:
+
+```sh
+uv run --project packages/python --locked --offline --extra sbol python -m unittest discover -s packages/python/tests_native_authoring -v
+```
+
 The earlier authoring form combines production and decay in one function
 on each expression state. Give each transcript a
 `HillRepressed()` equation with a protein's `.density` as its `input` and

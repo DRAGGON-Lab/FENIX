@@ -65,9 +65,14 @@ jobs:
         run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_documents -v
       - name: Test native FIR validation, normalization and compilation
         run: uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_fir -v
+      - name: Install optional graph and SBOL test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+          uv sync --project packages/python --locked --extra sbol
       - name: Check Python M0 and P10 authoring
         run: |
-          uv run --project packages/python --locked --offline python -m unittest discover -s packages/python/tests_native_authoring -v
+          uv run --project packages/python --locked --offline --extra sbol python -m unittest discover -s packages/python/tests_native_authoring -v
           uv run --project packages/python --locked --offline ruff check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py
           uv run --project packages/python --locked --offline ruff format --check --config packages/python/pyproject.toml packages/python/src/fenix/authoring packages/python/tests_native_authoring examples/m0/authoring.py
       - name: Test candidate P01 catalog and report failure detection
