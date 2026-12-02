@@ -1,4 +1,13 @@
-# Circuit dynamics notebooks
+# FENIX Python notebooks
+
+## M0 biological authoring
+
+- [Authoring GFP production and decay](m0_gfp_authoring.ipynb) defines a strain,
+  sets the baseline conditions, runs an assay, and inspects the native records.
+- [One GFP strain, two conditions](m0_gfp_conditions.ipynb) reuses the strain in
+  two independent assays and checks both against the approved numerical references.
+
+## Circuit dynamics
 
 - [Single-cell circuits](single_cell_circuits.ipynb) follows a toggle switch
   from both basins and compares a native repressilator ODE with four seeded
@@ -35,12 +44,19 @@ notebooks.
 
 For headless verification, run the following from the repository root. The
 runner validates the saved outputs and executes each notebook in a fresh kernel.
-Pass `--write` to refresh the embedded outputs. The native cells save their
-source documents, FIR, result and manifest to an automatically cleaned
-temporary directory. The notebooks link to the publications for source review.
+Pass `--write` to refresh the embedded outputs. The P10 cells save their source
+documents, FIR, result and manifest to an automatically cleaned temporary
+directory. The notebooks link to the publications for source review.
 
 ```sh
 uv run --project examples/notebooks --locked --offline python examples/notebooks/execute.py
+```
+
+To run just the authoring examples:
+
+```sh
+uv run --project examples/notebooks --locked --offline python examples/notebooks/execute.py \
+  --notebook m0_gfp_authoring --notebook m0_gfp_conditions
 ```
 
 To enforce offline execution, run the prepared interpreter and verifier under
