@@ -57,9 +57,10 @@ value to zero, invalid geometry and quantities whose units or bases differ
 from those declared by P10.
 
 Use a fixed transcription capacity per cell. For an mRNA concentration
-`c_m`, use `(b + h G(c_sensor / K_μm³)) / B - γ_m c_m`. The Hill threshold is
-`K_μm³ = K / 10^15`, and the Hill exponent is dimensionless. Evaluate both
-branches of the bounded-ratio expression safely since the native
+`c_m`, use `(b + h H(c_sensor / K_μm³)) / B - γ_m c_m`. Here
+`H(z) = 1 / (1 + zⁿ)` takes a dimensionless concentration ratio. The Hill
+threshold is `K_μm³ = K / 10^15`, and the exponent is dimensionless. Evaluate
+both branches of the bounded-ratio expression safely since the native
 `Select` may evaluate both. Use `β c_m - γ_p c_p` for protein and
 `σ c_p - γ_a c_a` for intracellular signal synthesis and loss where both
 are declared. The rate constants keep their resolved seconds-based units.
