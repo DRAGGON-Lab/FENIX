@@ -55,10 +55,12 @@ reproducibility is superseded here. The append-only
 [replacement audit](m1-executable-acceptance/audit_packet.py) retains raw Git
 commit payloads for the tested and landed merges, verifies their object IDs,
 reconstructs the complete tree ID from a retained inventory and proves equal
-trees. It then independently derives all 307 packet fingerprints and checks
-current bytes against the accepted manifest. It needs neither Git objects nor
-network access. This closes the reproduction defect without editing historical
-verification receipts or accepted packet artifacts.
+trees. It then checks the bytes for all 307 entries against the accepted
+manifest. For the Python lockfile, it reads the
+[lockfile retained from the reviewed tree](m1-executable-acceptance/reviewed-python.uv.lock)
+and also checks its Git blob ID. The audit works offline without Git objects.
+The native M1 cross-language gate records the active lockfile fingerprint in
+each new comparison report.
 
 ```sh
 uv run --project packages/python --locked --offline python docs/verification/m1-executable-acceptance/audit_packet.py
