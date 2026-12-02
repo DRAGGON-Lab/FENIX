@@ -51,7 +51,7 @@ class GenomicNetwork:
         for owner, order in self.layouts.items():
             if owner not in strains:
                 raise ValueError(f"DNA layout refers to unknown strain {owner!r}")
-            if isinstance(order, str):
+            if not isinstance(order, Sequence) or isinstance(order, (str, bytes)):
                 raise TypeError(f"{owner!r}: DNA layout requires a sequence of DNA IDs")
             dna = {
                 component.id
