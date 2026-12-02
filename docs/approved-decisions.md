@@ -34,7 +34,7 @@
 | D28 | FIR digest covers only canonical mathematical semantics, not provenance. |
 | D29 | RFC 8785/JCS with versioned FENIX semantic normalization and reference vectors. |
 
-**Current implementation and remaining gates:** Both independently installable packages implement the bounded M0 production–degradation path: immutable BioIR documents, native FIR compilation and P03 identity, native ODE execution, and P07 source-linked results/manifests. Python uses SciPy DOP853/Radau; Julia uses SciML Tsit5/Rodas5P. The independent native FIR gate (#28, PR #73) and PI-accepted ODE scientific gate (#29, PR #74) are merged. These gates cover approved references, not exhaustive validation or biological validity. The [bounded M0 repository alpha](verification/m0-alpha/README.md) adds executable examples, installation proofs and benchmark receipts; the PI accepted this bounded repository alpha at revision `566ba94`. P06 version governance, registry publication, stronger provenance (#42) and generated-input investigation (#59) remain separate.
+**Current implementation and remaining gates:** Both independently installable packages implement the bounded M0 production–degradation path: immutable BioIR documents, native FIR compilation and P03 identity, native ODE execution, and P07 source-linked results/manifests. Python uses SciPy DOP853/Radau; Julia uses SciML Tsit5/Rodas5P. The independent native FIR gate (#28, PR #73) and PI-accepted ODE scientific gate (#29, PR #74) are merged. These gates cover approved references, not exhaustive validation or biological validity. The [bounded M0 repository alpha](verification/m0-alpha/README.md) adds executable examples, installation proofs and benchmark receipts; the PI accepted this bounded repository alpha at revision `566ba94`. The P06 compatibility ratification is recorded below. The #44 release decision and registry publication have separate approval gates.
 
 Both packages deliver the fixed-population, two-strain P08 sender–receiver profile.
 The native implementations and independent integration gate merged at
@@ -468,3 +468,12 @@ bridge for eligible unscheduled dual P05 FIR 0.4.0. Julia P05 ODE,
 mathematical extensions and #100 retain their separate scope.
 [PI approval receipt](https://github.com/DRAGGON-Lab/FENIX/pull/116#issuecomment-7293174680) ·
 [Accepted evidence](verification/p05-beta/README.md#ep-06-pi-acceptance)
+
+## Ratified P06 package and wire compatibility
+
+The PI ratified [ADR-P06](../spec/compatibility/proposals/ADR-P06.md) and the
+[compatibility matrix](../spec/compatibility/compatibility-matrix.json) for
+#41 at `473ad951267ace6c429e34f65bbe1718aeade2a7`. The
+[ratification record](verification/p06-ratification.md) binds the reviewed
+package version policy and bounded compatibility rows to their fingerprints.
+The stable release decision remains pending under #44.

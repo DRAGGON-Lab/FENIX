@@ -1,8 +1,10 @@
 # Native Julia M0 documents, FIR compilation, execution and results
 
-Provisional package/module name `Fenix` and version `0.0.0` remain subject to
-ADR-P06. The package implements immutable M0 content and committed documents under ratified
-ADR-P01. It runs independently of Python and uses direct SciML solver packages for ODE execution, without Catalyst.
+The `Fenix` package keeps UUID `b4f55250-ad5c-424b-a32f-effb8741a28b`.
+Its `1.0.0` candidate follows the
+[P06 compatibility matrix](../../spec/compatibility/compatibility-matrix.json).
+It implements immutable M0 content and committed documents under ADR-P01,
+installs independently and uses direct SciML solver packages for ODE execution.
 
 ```julia
 using Fenix.BioIR
@@ -136,7 +138,7 @@ FIR.validate_sources(fir; design=committed_design, experiment=committed_experime
 both P01 sources and resolves the exact M0 production/decay roles. It preserves
 represented parameter/initial values and observable IDs, including an empty
 observable collection. Fixed volume contributes no multiplier in count space.
-Compiler provenance records provisional `Fenix` and the installed package version.
+Compiler provenance records `Fenix` and the installed package version.
 
 `FIRModel(raw)` and `FIRDocument(model=..., provenance=...)` validate and snapshot
 recursively immutable values. `FIR.from_dict(FIRModel, raw)` and

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fenix-bio"
-version = "0.0.0"
-description = "FENIX native Python M0 BioIR, FIR compiler and ODE execution (implementation review pending)"
+version = "1.0.0"
+description = "FENIX native Python BioIR, FIR, and bounded ODE and SSA execution"
 readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "MIT"}

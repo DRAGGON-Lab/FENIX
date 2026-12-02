@@ -21,8 +21,12 @@ jobs:
         with:
           version: '0.11.29'
       - run: uv sync --project packages/python --locked
-      - run: uv run --project packages/python --locked --offline python -m unittest discover -s spec/community -v
-      - run: uv run --project packages/python --locked --offline python spec/community/review_wire.py --report artifacts/m1-wire-review.json
+      - name: Verify the wire packet with its reviewed proof inputs
+        run: |
+          review="$RUNNER_TEMP/m1-review"
+          python docs/verification/m1-executable-acceptance/audit_packet.py --stage "$review"
+          packages/python/.venv/bin/python -m unittest discover -s "$review/spec/community" -v
+          packages/python/.venv/bin/python "$review/spec/community/review_wire.py" --report artifacts/m1-wire-review.json
       - run: node spec/community/identity_audit.cjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -62,7 +66,11 @@ jobs:
         with:
           version: '0.11.29'
       - run: uv sync --project packages/python --locked
-      - run: uv run --project packages/python --locked --offline python -m unittest discover -s conformance/community/feasibility -v
+      - name: Verify the feasibility tests and historical receipt
+        run: |
+          review="$RUNNER_TEMP/m1-review"
+          python docs/verification/m1-executable-acceptance/audit_packet.py --stage "$review"
+          packages/python/.venv/bin/python -m unittest discover -s "$review/conformance/community/feasibility" -v
       - run: uv run --project packages/python --locked --offline python conformance/community/feasibility/study.py --base-revision "$GITHUB_SHA" --report artifacts/community-stage-feasibility.json
       - uses: actions/upload-artifact@v4
         if: always()

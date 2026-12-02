@@ -1,0 +1,94 @@
+name: P06 package compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    name: ${{ matrix.language }} clean install and compatibility
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, julia]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: matrix.language == 'python'
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        if: matrix.language == 'python'
+        with:
+          version: '0.11.29'
+      - uses: julia-actions/setup-julia@v2
+        if: matrix.language == 'julia'
+        with:
+          version: '1.10.13'
+      - run: bash conformance/compatibility/install.sh "${{ matrix.language }}" "$RUNNER_TEMP/fenix-p06"
+      - name: Check installed Python rows
+        if: matrix.language == 'python'
+        run: |
+          "$RUNNER_TEMP/fenix-p06/venv/bin/python" -I conformance/compatibility/python_checks.py produce artifacts/p06
+      - name: Check installed Julia rows
+        if: matrix.language == 'julia'
+        env:
+          JULIA_PKG_OFFLINE: 'true'
+          JULIA_LOAD_PATH: '@:@stdlib'
+        run: |
+          export JULIA_DEPOT_PATH="$RUNNER_TEMP/fenix-p06/depot"
+          archive="$RUNNER_TEMP/fenix-p06/source"
+          julia --startup-file=no --project="$archive/conformance/julia_ode" conformance/compatibility/julia_checks.jl produce artifacts/p06 "$archive"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p06-${{ matrix.language }}-records
+          path: artifacts/p06/
+          if-no-files-found: error
+
+  readback:
+    name: ${{ matrix.language }} compatibility readback
+    needs: compatibility
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, julia]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: matrix.language == 'python'
+        with:
+          python-version: '3.12.13'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        if: matrix.language == 'python'
+        with:
+          version: '0.11.29'
+      - uses: julia-actions/setup-julia@v2
+        if: matrix.language == 'julia'
+        with:
+          version: '1.10.13'
+      - run: bash conformance/compatibility/install.sh "${{ matrix.language }}" "$RUNNER_TEMP/fenix-p06"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: p06-*-records
+          merge-multiple: true
+          path: artifacts/p06/
+      - name: Verify native and peer profiles with Python
+        if: matrix.language == 'python'
+        run: |
+          "$RUNNER_TEMP/fenix-p06/venv/bin/python" -I conformance/compatibility/python_checks.py read artifacts/p06
+      - name: Verify native and peer profiles with Julia
+        if: matrix.language == 'julia'
+        env:
+          JULIA_PKG_OFFLINE: 'true'
+          JULIA_LOAD_PATH: '@:@stdlib'
+        run: |
+          export JULIA_DEPOT_PATH="$RUNNER_TEMP/fenix-p06/depot"
+          archive="$RUNNER_TEMP/fenix-p06/source"
+          julia --startup-file=no --project="$archive/conformance/julia_ode" conformance/compatibility/julia_checks.jl read artifacts/p06 "$archive"

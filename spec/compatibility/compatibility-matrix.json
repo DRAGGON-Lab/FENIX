@@ -1,0 +1,295 @@
+{
+  "matrix_version": 1,
+  "status": "ratified",
+  "source_commit": "cffe535ba797b7cb8667f36b97445f5c98628ee7",
+  "install_baseline": {
+    "runner": "ubuntu-24.04",
+    "architecture": "x86_64",
+    "python": "3.12.13",
+    "uv": "0.11.29",
+    "julia": "1.10.13"
+  },
+  "packages": {
+    "python": {
+      "distribution": "fenix-bio",
+      "import": "fenix",
+      "candidate_version": "1.0.0",
+      "distribution_type": "wheel",
+      "lock": "packages/python/uv.lock"
+    },
+    "julia": {
+      "package": "Fenix",
+      "uuid": "b4f55250-ad5c-424b-a32f-effb8741a28b",
+      "candidate_version": "1.0.0",
+      "distribution_type": "source-archive",
+      "lock": "conformance/julia_ode/Manifest.toml"
+    }
+  },
+  "wire_sets": {
+    "m0": {
+      "design": "0.1.0",
+      "experiment": "0.1.0",
+      "fir": "0.1.0",
+      "canonicalization": "0.1.0",
+      "manifest": "0.1.0",
+      "result": "0.1.0"
+    },
+    "m1": {
+      "design": "0.2.0",
+      "experiment": "0.2.0",
+      "fir": "0.2.0",
+      "canonicalization": "0.2.0",
+      "manifest": "0.2.0",
+      "result": "0.2.0"
+    },
+    "p05": {
+      "design": "0.4.0",
+      "experiment": "0.4.0",
+      "fir": "0.4.0",
+      "canonicalization": "0.4.0",
+      "manifest": "0.1.0",
+      "result": "0.1.0"
+    },
+    "p10": {
+      "design": "0.3.0",
+      "experiment": "0.3.0",
+      "fir": "0.3.0",
+      "canonicalization": "0.3.0",
+      "manifest": "0.3.0",
+      "result": "0.3.0"
+    }
+  },
+  "families": {
+    "m0": {
+      "wire_set": "m0",
+      "contracts": [
+        "spec/bioir/proposals/ADR-P01.md",
+        "spec/fir/proposals/ADR-P02.md",
+        "spec/canonicalization/proposals/ADR-P03.md",
+        "spec/execution/proposals/ADR-P04.md",
+        "spec/results/proposals/ADR-P07.md",
+        "spec/results/proposals/ADR-P07-Julia.md"
+      ],
+      "evidence": [
+        "docs/verification/ep04-m0-acceptance.md",
+        "docs/verification/m0-alpha/README.md",
+        "conformance/native/ODE.md"
+      ],
+      "eligibility": "Bounded M0 production–decay."
+    },
+    "m1": {
+      "wire_set": "m1",
+      "contracts": [
+        "spec/community/ADR-P08.md"
+      ],
+      "evidence": [
+        "docs/verification/ep05-m1-acceptance.md",
+        "conformance/native_community/README.md"
+      ],
+      "eligibility": "Bounded fixed-population two-strain sender–receiver."
+    },
+    "p05-direct-ssa": {
+      "wire_set": "p05",
+      "contracts": [
+        "spec/execution/proposals/ADR-P05.md"
+      ],
+      "evidence": [
+        "docs/verification/p05-ratification.md",
+        "docs/verification/p05-beta/README.md",
+        "conformance/native_ssa/README.md"
+      ],
+      "eligibility": "Bounded serial direct SSA on eligible SSA-only or dual P05 FIR."
+    },
+    "p05-python-ode": {
+      "wire_set": "p05",
+      "contracts": [
+        "spec/execution/proposals/ADR-P05-Python-ODE.md"
+      ],
+      "evidence": [
+        "docs/verification/p05-python-ode-ratification.md",
+        "docs/verification/p05-beta/README.md",
+        "conformance/p05_python_ode/README.md"
+      ],
+      "eligibility": "Eligible unscheduled dual P05 FIR."
+    },
+    "p10-single-cell": {
+      "wire_set": "p10",
+      "template": "repressilator.single_cell.v1",
+      "contracts": [
+        "spec/oscillators/ADR-P09.md",
+        "spec/oscillators/ADR-P10.md"
+      ],
+      "evidence": [
+        "docs/verification/p10-ratification.md",
+        "docs/verification/p10-native-integration.md",
+        "conformance/native_oscillators/README.md"
+      ],
+      "eligibility": "Bounded deterministic template."
+    },
+    "p10-three-strain": {
+      "wire_set": "p10",
+      "template": "repressilator.three_strain.v1",
+      "contracts": [
+        "spec/oscillators/ADR-P09.md",
+        "spec/oscillators/ADR-P10.md"
+      ],
+      "evidence": [
+        "docs/verification/p10-ratification.md",
+        "docs/verification/p10-native-integration.md",
+        "conformance/native_oscillators/README.md"
+      ],
+      "eligibility": "Bounded deterministic template."
+    }
+  },
+  "execution": [
+    {
+      "id": "m0-python",
+      "family": "m0",
+      "producer": "python",
+      "profile": "python-scipy-ode/0.1.0",
+      "methods": [
+        "DOP853",
+        "Radau"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "m0-julia",
+      "family": "m0",
+      "producer": "julia",
+      "profile": "julia-sciml-ode/0.1.0",
+      "methods": [
+        "Tsit5",
+        "Rodas5P"
+      ],
+      "readers": [
+        "julia"
+      ]
+    },
+    {
+      "id": "m1-python",
+      "family": "m1",
+      "producer": "python",
+      "profile": "python-scipy-community-ode/0.1.0",
+      "methods": [
+        "DOP853",
+        "Radau"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "m1-julia",
+      "family": "m1",
+      "producer": "julia",
+      "profile": "julia-sciml-community-ode/0.1.0",
+      "methods": [
+        "Tsit5",
+        "Rodas5P"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "p05-direct-ssa-python",
+      "family": "p05-direct-ssa",
+      "producer": "python",
+      "profile": "python-direct-ssa/0.1.0",
+      "methods": [
+        "direct"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "p05-direct-ssa-julia",
+      "family": "p05-direct-ssa",
+      "producer": "julia",
+      "profile": "julia-direct-ssa/0.1.0",
+      "methods": [
+        "direct"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "p05-python-ode-python",
+      "family": "p05-python-ode",
+      "producer": "python",
+      "profile": "python-scipy-dop853-p05/0.1.0",
+      "methods": [
+        "DOP853"
+      ],
+      "readers": [
+        "python"
+      ]
+    },
+    {
+      "id": "p10-single-cell-python",
+      "family": "p10-single-cell",
+      "producer": "python",
+      "profile": "python-scipy-oscillator-ode/0.1.0",
+      "methods": [
+        "DOP853",
+        "Radau"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "p10-single-cell-julia",
+      "family": "p10-single-cell",
+      "producer": "julia",
+      "profile": "julia-sciml-oscillator-ode/0.1.0",
+      "methods": [
+        "Tsit5",
+        "Rodas5P"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "p10-three-strain-python",
+      "family": "p10-three-strain",
+      "producer": "python",
+      "profile": "python-scipy-oscillator-ode/0.1.0",
+      "methods": [
+        "DOP853",
+        "Radau"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    },
+    {
+      "id": "p10-three-strain-julia",
+      "family": "p10-three-strain",
+      "producer": "julia",
+      "profile": "julia-sciml-oscillator-ode/0.1.0",
+      "methods": [
+        "Tsit5",
+        "Rodas5P"
+      ],
+      "readers": [
+        "python",
+        "julia"
+      ]
+    }
+  ]
+}
