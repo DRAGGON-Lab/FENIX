@@ -215,6 +215,8 @@ class TestGenomicDiagram(unittest.TestCase):
             GenomicNetwork.from_sample(sample, layouts={"strain": ("rna0",)})
         with self.assertRaisesRegex(ValueError, "duplicate"):
             GenomicNetwork.from_sample(sample, layouts={"strain": ("gene0", "gene0")})
+        with self.assertRaisesRegex(TypeError, "sequence of DNA IDs"):
+            GenomicNetwork.from_sample(sample, layouts={"strain": {"gene0", "gene1"}})
         order = ["gene2", "gene0"]
         genomic = GenomicNetwork.from_sample(sample, layouts={"strain": order})
         order.reverse()
