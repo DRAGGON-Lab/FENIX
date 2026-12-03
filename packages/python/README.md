@@ -104,6 +104,12 @@ Document, returns it, and optionally writes RDF/XML. Use an HTTP(S) namespace
 that identifies your export. Molecule definitions and features use
 strain-scoped URIs. Supplied external SBOL component references travel as URIs.
 Inside the export namespace a reference must resolve in the document.
+Supply absolute ontology URIs using `Molecule(..., sbol_roles=(role_uri,))` for an
+authored local definition. A molecule that uses an external `sbol_uri` references
+that definition directly and leaves its roles to the referenced document.
+Use `file_format="turtle"` or `file_format="ntriples"` to write those RDF formats.
+The default writer emits RDF/XML. The exporter validates and serializes the
+document before replacing the destination.
 Community interactions come from the sample's gate, synthesis, loss and
 transport declarations. Only explicitly ordered DNA pairs receive
 `precedes` constraints. The SBOL document describes topology. Keep the

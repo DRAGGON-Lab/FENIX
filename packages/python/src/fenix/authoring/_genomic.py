@@ -229,9 +229,13 @@ class GenomicNetwork:
         return GenomicDiagram(html)
 
     def to_sbol(
-        self, *, namespace: str, path: str | PathLike[str] | None = None
+        self,
+        *,
+        namespace: str,
+        path: str | PathLike[str] | None = None,
+        file_format: str = "rdfxml",
     ) -> sbol3.Document:
         """Return a validated SBOL3 document for this authored sample."""
         from ._sbol import _genomic_document
 
-        return _genomic_document(self, namespace, path)
+        return _genomic_document(self, namespace, path, file_format)
