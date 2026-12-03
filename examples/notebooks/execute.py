@@ -13,8 +13,8 @@ HERE = Path(__file__).resolve().parent
 NOTEBOOKS = {
     "m0_gfp_authoring": 1,
     "m0_gfp_conditions": 1,
-    "single_cell_circuits": 6,
-    "community_oscillators": 10,
+    "single_cell_circuits": 9,
+    "community_oscillators": 12,
 }
 
 

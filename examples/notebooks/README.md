@@ -19,7 +19,9 @@
   intracellular counts per representative cell and medium totals separately.
   The notebook exports validated SBOL3 before the phase and balance analyses.
 
-The figures and numerical checks are saved in the notebooks. The SBOL3
+The circuit walkthroughs use embedded SBOL Visual glyphs and the built-in
+Experiment time-series and sampled-range plots. The state-level figures and
+advanced analyses are saved alongside them. The SBOL3
 documents and committed FENIX sources are written under
 `artifacts/notebooks/single-cell/` and `artifacts/notebooks/three-strain/`. Run from a FENIX
 checkout so the notebooks can read the accepted source documents and independent
