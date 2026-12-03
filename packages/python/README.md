@@ -590,6 +590,30 @@ generation and broader provenance (#42) retain separate gates. Julia results
 and the PI-accepted independent ODE evidence (#29) are now integrated; see the
 [alpha candidate](../../docs/verification/m0-alpha/README.md) for remaining release gates.
 
+## Experiment plots and summaries
+
+Install `fenix-bio[plot]` for the Matplotlib figures. Use a successful
+`assay.last_run.analyze()` snapshot, or pass a verified M0, P08 or P10 ODE
+`RunRecord` to `fenix.analysis.ExperimentAnalysis.from_record(record)`.
+
+```python
+analysis = assay.last_run.analyze()
+summary = analysis.summarize()
+time_series = analysis.plot_time_series()
+ranges = analysis.plot_summary()
+# Supply the observation IDs used by your Experiment.
+phase = analysis.plot_phase("observe_p1", "observe_p2")
+time_series.savefig("experiment.png", dpi=160)
+```
+
+`window(start_s=..., stop_s=...)` selects an inclusive range on the existing
+sample grid. The summary returns initial and final values and the earliest
+sampled time for each extremum. Time-series and range plots put distinct units
+and count bases on their own axes. The phase plot labels each axis separately.
+Each view retains the Experiment ID, revision and digest and the FIR digest.
+`summarize()` works without Matplotlib.
+[Matplotlib's explicit figure API](https://matplotlib.org/stable/users/explain/figure/api_interfaces.html)
+
 ## Bounded M1 community API
 
 `fenix.community` implements the [PI-accepted P08 executable profile](../../docs/verification/m1-executable-acceptance.md).
